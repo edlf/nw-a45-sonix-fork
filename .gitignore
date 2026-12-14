@@ -1,0 +1,17 @@
+.claude
+.DS_Store
+
+/sonix_player
+/sonix_player_debug
+/sonix_player_host
+
+/build_target
+/build_host
+/build_gen
+
+/compile_commands.json
+
+/lvgl/
+
+# The simulator's link to assets/sonix (see the Makefile).
+/usr/

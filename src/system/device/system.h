@@ -1,0 +1,173 @@
+#ifndef SYSTEM_H
+#define SYSTEM_H
+
+#include <stdbool.h>
+
+typedef struct {
+	// Preferred block device, e.g. "/dev/mmcblk0p1". May be NULL: the player
+	// then probes the nodes the stock firmware knows about (mmcblk0p1,
+	// mmcblk1p1, and the whole-disk nodes for cards without a partition table).
+	const char *device;
+
+	// Preferred mount point. May be NULL, in which case the player picks
+	// whichever of HiBy OS's three names for the same directory actually exists
+	// on this firmware (/mnt/sd_0, /data/mnt/sd_0, /usr/data/mnt/sd_0 -- two of
+	// them are symlinks, but which two differs between builds).
+	const char *mount_point;
+
+	// Whether the player mounts the card itself. False on the device: the
+	// rootfs mounts the storage under /media (see main.c).
+	bool manage_mount;
+} storage_config_t;
+
+typedef struct {
+	const char *battery_capacity_file;
+	// sysfs "status" node: "Charging", "Discharging", "Full", "Not charging".
+	// May be NULL, in which case charging always reads as false.
+	const char *battery_status_file;
+} battery_config_t;
+
+typedef struct {
+	storage_config_t *storage_cfg;
+	battery_config_t *battery_cfg;
+} system_config_t;
+
+typedef void (*system_notification_cb_t)(const char *message, void *user_data);
+
+// Re-reads the battery level and charging state from sysfs into the cache the
+// two readers below serve.
+void sync_battery_from_sysfs(void);
+char *read_battery_percent(void);
+
+// True while the charger is plugged in (sysfs status "Charging" or "Full").
+bool read_battery_charging(void);
+
+// The cell's voltage in millivolts, from the supply the level is read from, or
+// -1 when that supply does not say.
+int read_battery_millivolts(void);
+
+// Hides the charging indication (battery icon, status LED) while something has
+// deliberately turned the charger off -- DAC mode with charging disabled.
+void system_suppress_charging(bool suppressed);
+
+void system_start_services(system_config_t *cfg, system_notification_cb_t notification_cb, void *user_data);
+
+// The directory the card ended up mounted on, valid once
+// system_start_services() has returned. This is what the file browser should
+// read: hardcoding a path guesses wrong on firmwares that arrange the
+// /mnt -> /data/mnt -> /usr/data/mnt symlinks differently.
+const char *storage_sd_root(void);
+
+// Whether the card can be written to. False for a card mounted read-only -- an
+// NTFS one where ntfs-3g is not on the device, or an adapter with its
+// write-protect notch closed. Everything that keeps state on the card asks
+// this rather than discovering it as a silent failure.
+bool storage_sd_writable(void);
+
+// Mounts a card's block device: mount(2) with the kernel's filesystems in
+// order of likelihood, ntfs-3g for NTFS. 0 on success. Used at startup and by
+// usb.c to take the card back from a PC.
+int storage_mount_device(const char *device, const char *mount_point);
+
+// Called with true just before a card left dirty (see check_dirty_card() in
+// system.c) is checked and repaired, and with false once that is over. The
+// check can take minutes, and at boot it runs before the interface exists, so
+// the caller decides how to say so. It runs on whichever thread mounts the
+// card: the main thread at boot, the card threads afterwards.
+typedef void (*storage_check_cb_t)(bool checking);
+void storage_set_check_callback(storage_check_cb_t cb);
+
+// Asked before a card left dirty is repaired, on the same thread as the
+// check callback. STORAGE_REPAIR_ASK: true to repair it. STORAGE_REPAIR_LOW_
+// BATTERY: the battery is under 20 % with no cable, so it will not be; the
+// answer is ignored. A card that is not repaired is mounted read-only, with
+// its library and audiobook databases closed (storage_card_databases_enabled()),
+// until it is mounted again. Without a callback the card is repaired unasked.
+// `cancel` answers a question still open as a refusal: a shutdown calls it
+// before it takes the card, which the asking thread holds meanwhile.
+typedef enum {
+	STORAGE_REPAIR_ASK,
+	STORAGE_REPAIR_LOW_BATTERY,
+} storage_repair_question_t;
+typedef bool (*storage_repair_prompt_cb_t)(storage_repair_question_t question);
+void storage_set_repair_prompt(storage_repair_prompt_cb_t ask, void (*cancel)(void));
+
+// False while the card in the slot is one whose repair was refused or not
+// allowed: its library and audiobook databases are not opened.
+bool storage_card_databases_enabled(void);
+
+// True while fsck is repairing the card. Nothing may power the player off
+// meanwhile: the power menu refuses to open, and an automatic shutdown waits
+// in storage_wait_for_repair().
+bool storage_repair_running(void);
+
+// Returns once no repair is running; at once when none is.
+void storage_wait_for_repair(void);
+
+// The SD block device the storage layer settled on (e.g. /dev/mmcblk0p1),
+// or NULL when no card was found. Used by the USB mass-storage export.
+const char *storage_sd_device(void);
+
+// Whether the card is in the slot and everything that lives on it is open.
+// False from the moment a removal is seen until a card is mounted again, which
+// is what anything asking "is there a card" wants -- the block device name
+// outlives the card that was pulled out.
+bool storage_card_attached(void);
+
+// Whether the card is mounted on storage_sd_root() right now and this player
+// may use it: attached, not exported to a computer over USB, and actually
+// mounted. storage_sd_root() alone is not enough -- the path outlives the
+// mount, and statvfs() or a write on the bare directory lands on the internal
+// storage instead of the card.
+bool storage_sd_ready(void);
+
+// Reopens whichever of the card's databases -- music, audiobooks,
+// thumbnails -- was deleted or replaced since it was opened. Called
+// after something on the device may have removed files: the file manager.
+// Interface thread; a database that changed is closed and
+// opened again, an unchanged one costs a stat().
+void storage_card_files_recheck(void);
+
+// Looks at the card and puts it back if it has gone missing: a mount that has
+// died under it -- the card was pulled, or a USB export unmounted it and the
+// remount did not take -- is cleared, the card is mounted again, and
+// everything that lives on it is reopened.
+//
+// Safe to call at any time and from any thread. It does nothing when the card
+// is fine, and nothing while a USB export deliberately has the card away.
+//
+// A supervisor thread calls this every few seconds, and that is what makes the
+// card come back on its own rather than staying dark until a reboot: the paths
+// that can lose it are many (hotplug, USB export, ADB rearranging the gadget
+// under the export) and hardening each of them one at a time has not worked.
+void storage_recheck_card(void);
+
+// Before the machine is powered off or rebooted: playback stops, everything
+// kept open on the card is closed, and the card is unmounted, or remounted
+// read-only when something still holds it. From then on nothing mounts it
+// again. init's own `umount -a -r` runs while this process is alive and finds
+// the card busy, which leaves FAT and exFAT with their volume-dirty flag set.
+// Call it last, after anything that still writes to the card.
+void storage_release_for_shutdown(void);
+
+// "Lock keys while the screen is off": with it on, volume down + power pressed
+// with the screen off locks the buttons on the case, and pressed again unlocks
+// them. Locked, they are ignored while the screen is off; the power key and the
+// headphone remote keep working. Turning the option off drops the lock. Off
+// until set.
+void input_set_key_lock(bool on);
+
+// How far one press of a volume key moves the volume, in percent: on the case,
+// on the headphone cable and from Bluetooth headphones alike. Clamped to
+// VOLUME_STEP_MIN..VOLUME_STEP_MAX; VOLUME_STEP_MIN until set.
+#define VOLUME_STEP_MIN 1
+#define VOLUME_STEP_MAX 5
+void input_set_volume_step(int percent);
+
+#ifdef HOST_BUILD
+// Feeds one key press or release to the button thread, as if it had come off
+// an evdev node. `code` is a KEY_* from linux/input.h.
+void input_host_button(int code, bool down);
+#endif
+
+#endif /* SYSTEM_H */
