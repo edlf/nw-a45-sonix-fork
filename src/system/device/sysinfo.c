@@ -160,25 +160,13 @@ const sysinfo_model_t *sysinfo_model(void) {
 }
 
 // ---------------------------------------------------------------------------
-// space on the card
+// space on the internal storage and the card
 // ---------------------------------------------------------------------------
 
-bool sysinfo_sd_usage(sysinfo_storage_t *out) {
-	if (!out) {
-		return false;
-	}
-	memset(out, 0, sizeof(*out));
-
-	// storage_sd_root() outlives the mount: while the card is shared with a
-	// computer, or after it was pulled, statvfs() on the bare directory would
-	// report the internal storage instead.
-	if (!storage_sd_ready()) {
-		return false;
-	}
-	const char *root = storage_sd_root();
-
+// Adds one mounted filesystem's figures to `out`. False when it cannot be read.
+static bool storage_add(const char *dir, bool read_only, sysinfo_storage_t *out) {
 	struct statvfs st;
-	if (statvfs(root, &st) != 0) {
+	if (statvfs(dir, &st) != 0) {
 		return false;
 	}
 
@@ -190,17 +178,87 @@ bool sysinfo_sd_usage(sysinfo_storage_t *out) {
 		return false;
 	}
 
-	out->present = true;
-	out->total = (uint64_t)st.f_blocks * unit;
+	uint64_t total = (uint64_t)st.f_blocks * unit;
 	// f_bfree counts reserved blocks too, f_bavail only those an ordinary
 	// process can really use. For "how much is left" f_bavail is the honest
 	// answer; used space is measured against f_bfree, or the figures would not
 	// add up to the total.
-	out->free = (uint64_t)st.f_bavail * unit;
-	out->used = out->total - (uint64_t)st.f_bfree * unit;
+	uint64_t used = total - (uint64_t)st.f_bfree * unit;
+	if (used > total) {
+		used = total;
+	}
 
-	if (out->used > out->total) {
-		out->used = out->total;
+	out->present = true;
+	out->read_only = out->read_only || read_only || (st.f_flag & ST_RDONLY);
+	out->total += total;
+	out->used += used;
+	out->free += (uint64_t)st.f_bavail * unit;
+	return true;
+}
+
+// Whether a /proc/mounts options field says "ro".
+static bool options_read_only(const char *opts) {
+	return strcmp(opts, "ro") == 0 || strncmp(opts, "ro,", 3) == 0 || strstr(opts, ",ro,") != NULL;
+}
+
+bool sysinfo_storage_usage(sysinfo_storage_kind_t kind, sysinfo_storage_t *out) {
+	if (!out) {
+		return false;
+	}
+	memset(out, 0, sizeof(*out));
+
+	const char *root = storage_sd_root();
+	if (!root || !root[0]) {
+		return false;
+	}
+	// While the card is shared with a computer, or after it was pulled, its
+	// mount can linger for a moment; the storage layer knows before
+	// /proc/mounts does.
+	if (kind == SYSINFO_STORAGE_CARD && !storage_card_attached()) {
+		return false;
+	}
+
+	// The root itself is a plain directory on the root filesystem: statvfs()
+	// on it would measure the system partition. Only the mounts below it count.
+	size_t root_len = strlen(root);
+	while (root_len > 1 && root[root_len - 1] == '/') {
+		root_len--;
+	}
+
+	FILE *f = fopen("/proc/mounts", "re");
+	if (f) {
+		char line[512];
+		while (fgets(line, sizeof(line), f)) {
+			char dev[128], dir[256], type[64], opts[256];
+			if (sscanf(line, "%127s %255s %63s %255s", dev, dir, type, opts) != 4) {
+				continue;
+			}
+			if (strncmp(dir, root, root_len) != 0 || dir[root_len] != '/') {
+				continue;
+			}
+			const char *name = dir + root_len + 1;
+			if (!name[0] || strchr(name, '/')) {
+				continue; // only the volumes themselves, not mounts inside them
+			}
+			bool internal = strcmp(name, "internal") == 0;
+			if (internal != (kind == SYSINFO_STORAGE_INTERNAL)) {
+				continue;
+			}
+			storage_add(dir, options_read_only(opts), out);
+		}
+		fclose(f);
+	}
+
+#ifdef HOST_BUILD
+	// On a PC the "card" is usually a plain directory with nothing mounted
+	// below it: measure the directory itself.
+	if (!out->present && kind == SYSINFO_STORAGE_CARD) {
+		storage_add(root, false, out);
+	}
+#endif
+
+	if (!out->present) {
+		return false;
 	}
 	out->used_percent = (int)((out->used * 100 + out->total / 2) / out->total);
 	if (out->used_percent > 100) {

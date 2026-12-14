@@ -239,8 +239,11 @@ static volatile bool pcm_device_open = false;
 // How long a paused stream may keep the device -- and with it the codec and
 // the amplifier -- powered before it is handed back. The usual way to leave the
 // player is a track paused, and holding the whole analogue chain up for hours
-// is the bulk of the standby drain.
-#define PAUSED_DEVICE_CLOSE_MS 5000
+// is the bulk of the standby drain. Half a minute covers the pauses that end
+// in play again (a word with someone, a door) without a power cycle of the DAC;
+// the codec driver then keeps the amplifier up a few seconds more, so the
+// reopen on unpause is not heard either. A system suspend closes it sooner.
+#define PAUSED_DEVICE_CLOSE_MS 30000
 
 // How many periods a Bluetooth stream waits for before it starts: two, about
 // 190 ms at 44.1 kHz, instead of the whole buffer. See open_pcm_device_now().

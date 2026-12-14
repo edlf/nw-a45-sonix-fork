@@ -22,51 +22,107 @@ lv_obj_t *systempage_screen;
 lv_obj_t *sysinfo_screen;
 
 // ---------------------------------------------------------------------------
-// microSD card
+// storage: internal and microSD card
 // ---------------------------------------------------------------------------
 
 // The Adwaita red, from the same palette as the rest of the interface.
 #define BAR_RED lv_color_make(224, 27, 36)
 
 // Below this share of free space the bar turns red.
-#define SD_LOW_PERCENT 10
+#define STORAGE_LOW_PERCENT 10
 
-static lv_obj_t *sd_value;
-static lv_obj_t *sd_bar;
+typedef struct {
+	sysinfo_storage_kind_t kind;
+	const char *missing; // tr() key shown when nothing is mounted
+	lv_obj_t *value;
+	lv_obj_t *bar;
+} storage_row_t;
 
-static void sd_refresh(void) {
-	if (!sd_value || !sd_bar) {
+static storage_row_t storage_rows[] = {
+	{SYSINFO_STORAGE_INTERNAL, NULL, NULL, NULL},
+	{SYSINFO_STORAGE_CARD, "system_no_card", NULL, NULL},
+};
+
+#define STORAGE_ROWS (sizeof(storage_rows) / sizeof(storage_rows[0]))
+
+static void storage_row_refresh(storage_row_t *row) {
+	if (!row->value || !row->bar) {
 		return;
 	}
 
 	sysinfo_storage_t usage;
-	if (!sysinfo_sd_usage(&usage) || !usage.present) {
-		lv_label_set_text(sd_value, tr("system_no_card"));
-		lv_obj_set_hidden(sd_bar, true);
+	if (!sysinfo_storage_usage(row->kind, &usage)) {
+		// No internal storage means the partition is missing or shared over
+		// USB: an em dash, there being nothing to say that fits every case.
+		lv_label_set_text(row->value, row->missing ? tr(row->missing) : "\xE2\x80\x94");
+		lv_obj_set_hidden(row->bar, true);
 		return;
 	}
 
 	char used[32], total[32], text[160];
 	sysinfo_format_size(usage.used, used, sizeof(used));
 	sysinfo_format_size(usage.total, total, sizeof(total));
-	// A read-only card is worth saying here rather than leaving the user to
+	// A read-only volume is worth saying here rather than leaving the user to
 	// discover it as five separate features that quietly do nothing.
-	if (storage_sd_writable()) {
+	if (!usage.read_only) {
 		snprintf(text, sizeof(text), "%s / %s", used, total);
 	} else {
 		snprintf(text, sizeof(text), "%s / %s  (%s)", used, total, tr("system_read_only"));
 	}
-	lv_label_set_text(sd_value, text);
+	lv_label_set_text(row->value, text);
 
-	lv_obj_set_hidden(sd_bar, false);
-	lv_bar_set_value(sd_bar, usage.used_percent, LV_ANIM_OFF);
+	lv_obj_set_hidden(row->bar, false);
+	lv_bar_set_value(row->bar, usage.used_percent, LV_ANIM_OFF);
 
 	// Red once free space drops below the threshold. The comparison is integer
 	// and multiplies instead of dividing: a percentage computed first would
 	// lose exactly the borderline cases, and on a two-terabyte card free * 100
 	// still fits comfortably in 64 bits.
-	bool low = usage.free * 100 <= usage.total * SD_LOW_PERCENT;
-	lv_obj_set_style_bg_color(sd_bar, low ? BAR_RED : theme()->accent, LV_PART_INDICATOR);
+	bool low = usage.free * 100 <= usage.total * STORAGE_LOW_PERCENT;
+	lv_obj_set_style_bg_color(row->bar, low ? BAR_RED : theme()->accent, LV_PART_INDICATOR);
+}
+
+static void storage_refresh(void) {
+	for (size_t i = 0; i < STORAGE_ROWS; i++) {
+		storage_row_refresh(&storage_rows[i]);
+	}
+}
+
+// A card with the name on the left, the usage on the right and a bar
+// underneath.
+static void storage_row_build(lv_obj_t *container, const char *name_key, storage_row_t *row) {
+	lv_obj_t *card = lv_obj_create(container);
+	lv_obj_set_width(card, lv_pct(100));
+	lv_obj_set_height(card, 116);
+	theme_menu_item(card);
+	lv_obj_set_style_shadow_width(card, 0, 0);
+	lv_obj_set_style_pad_hor(card, 20, 0);
+	lv_obj_set_style_pad_ver(card, 16, 0);
+	lv_obj_set_scrollable(card, false);
+	lv_obj_set_clickable(card, false);
+
+	lv_obj_t *name = lv_label_create(card);
+	lv_label_set_text(name, tr(name_key));
+	lv_obj_add_style(name, &theme_style_text, 0);
+	lv_obj_set_style_text_font(name, &font_ui_24, 0);
+	lv_obj_align(name, LV_ALIGN_TOP_LEFT, 0, 0);
+
+	row->value = lv_label_create(card);
+	lv_obj_add_style(row->value, &theme_style_text_dim, 0);
+	lv_obj_set_style_text_font(row->value, &font_ui_20, 0);
+	lv_obj_align(row->value, LV_ALIGN_TOP_RIGHT, 0, 0);
+	lv_label_set_text(row->value, "");
+
+	row->bar = lv_bar_create(card);
+	lv_obj_set_width(row->bar, lv_pct(100));
+	lv_obj_set_height(row->bar, 10);
+	lv_obj_align(row->bar, LV_ALIGN_BOTTOM_MID, 0, 0);
+	lv_bar_set_range(row->bar, 0, 100);
+	lv_obj_set_style_radius(row->bar, 0, LV_PART_MAIN);
+	lv_obj_set_style_bg_color(row->bar, theme()->text_secondary, LV_PART_MAIN);
+	lv_obj_set_style_bg_opa(row->bar, LV_OPA_40, LV_PART_MAIN);
+	lv_obj_set_style_radius(row->bar, 0, LV_PART_INDICATOR);
+	lv_obj_set_style_bg_color(row->bar, theme()->accent, LV_PART_INDICATOR);
 }
 
 // ---------------------------------------------------------------------------
@@ -147,15 +203,15 @@ static void sysinfo_loaded_cb(lv_event_t *e) {
 	(void)e;
 	// A radio switched on or off since the last opening changes its row.
 	mac_refresh();
-	// Card usage changes while the player runs, so it is re-read on every
+	// Storage usage changes while the player runs, so it is re-read on every
 	// opening, and the tap counters start over.
-	sd_refresh();
+	storage_refresh();
 	build_taps = 0;
 	easteregg_reset();
 }
 
-// The usage bar is redrawn with the new palette.
-static void refresh_theme(void) { sd_refresh(); }
+// The usage bars are redrawn with the new palette.
+static void refresh_theme(void) { storage_refresh(); }
 
 static void build_sysinfo_page(gui_config_t *cfg) {
 	lv_obj_t *container = settingsrow_page(sysinfo_screen, cfg, "system_about");
@@ -180,39 +236,9 @@ static void build_sysinfo_page(gui_config_t *cfg) {
 	info_row(container, "system_bluetooth_mac_address", &bt_mac_value);
 	mac_refresh();
 
-	// --- microSD card: value on the right, bar underneath ---
-	lv_obj_t *sd_card = lv_obj_create(container);
-	lv_obj_set_width(sd_card, lv_pct(100));
-	lv_obj_set_height(sd_card, 116);
-	theme_menu_item(sd_card);
-	lv_obj_set_style_shadow_width(sd_card, 0, 0);
-	lv_obj_set_style_pad_hor(sd_card, 20, 0);
-	lv_obj_set_style_pad_ver(sd_card, 16, 0);
-	lv_obj_set_scrollable(sd_card, false);
-	lv_obj_set_clickable(sd_card, false);
-
-	lv_obj_t *sd_name = lv_label_create(sd_card);
-	lv_label_set_text(sd_name, tr("system_sd_card"));
-	lv_obj_add_style(sd_name, &theme_style_text, 0);
-	lv_obj_set_style_text_font(sd_name, &font_ui_24, 0);
-	lv_obj_align(sd_name, LV_ALIGN_TOP_LEFT, 0, 0);
-
-	sd_value = lv_label_create(sd_card);
-	lv_obj_add_style(sd_value, &theme_style_text_dim, 0);
-	lv_obj_set_style_text_font(sd_value, &font_ui_20, 0);
-	lv_obj_align(sd_value, LV_ALIGN_TOP_RIGHT, 0, 0);
-	lv_label_set_text(sd_value, "");
-
-	sd_bar = lv_bar_create(sd_card);
-	lv_obj_set_width(sd_bar, lv_pct(100));
-	lv_obj_set_height(sd_bar, 10);
-	lv_obj_align(sd_bar, LV_ALIGN_BOTTOM_MID, 0, 0);
-	lv_bar_set_range(sd_bar, 0, 100);
-	lv_obj_set_style_radius(sd_bar, 0, LV_PART_MAIN);
-	lv_obj_set_style_bg_color(sd_bar, theme()->text_secondary, LV_PART_MAIN);
-	lv_obj_set_style_bg_opa(sd_bar, LV_OPA_40, LV_PART_MAIN);
-	lv_obj_set_style_radius(sd_bar, 0, LV_PART_INDICATOR);
-	lv_obj_set_style_bg_color(sd_bar, theme()->accent, LV_PART_INDICATOR);
+	// --- storage: value on the right, bar underneath ---
+	storage_row_build(container, "system_internal_storage", &storage_rows[0]);
+	storage_row_build(container, "system_sd_card", &storage_rows[1]);
 
 	// --- the versions ---
 	// The system version carries the thank-you (see easteregg.c), so it stays

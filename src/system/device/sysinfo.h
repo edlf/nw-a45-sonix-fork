@@ -74,19 +74,28 @@ const sysinfo_model_t *sysinfo_model(void);
 bool sysinfo_wifi_mac(char *out, size_t size);
 
 // ---------------------------------------------------------------------------
-// microSD card
+// storage: the internal music partition and the microSD card
 // ---------------------------------------------------------------------------
 
 typedef struct {
-	bool present;	 // false when no card is mounted
+	bool present;	 // false when nothing of that kind is mounted
+	bool read_only;	 // mounted read-only (a card the kernel gave up writing to)
 	uint64_t total;	 // bytes
 	uint64_t used;	 // bytes
 	uint64_t free;	 // bytes available to this process, not counting reserved
 	int used_percent; // 0..100, rounded
 } sysinfo_storage_t;
 
-// false when there is no card or it cannot be queried.
-bool sysinfo_sd_usage(sysinfo_storage_t *out);
+typedef enum {
+	SYSINFO_STORAGE_INTERNAL, // the eMMC music partition, <root>/internal
+	SYSINFO_STORAGE_CARD,	  // every other mount below the root: the microSD card
+} sysinfo_storage_kind_t;
+
+// The rootfs mounts each volume in its own directory below storage_sd_root()
+// (/media/internal, /media/mmcblk1p1, ...); this measures the mounts of one
+// kind, summed should a card carry more than one partition. False when none is
+// mounted or none can be queried.
+bool sysinfo_storage_usage(sysinfo_storage_kind_t kind, sysinfo_storage_t *out);
 
 // "12.3 GB", "512 MB", "48 KB". Decimal point rather than comma: it is the same
 // string in every language and does not pass through tr().
