@@ -256,6 +256,8 @@ static void *screen_power_on_thread(void *unused) {
 // Bluetooth's, for one), which the wake would then turn straight off. lv_indev_wait_release() drops that press up to its
 // release; with no finger down it clears on the first read and the next tap
 // goes through as usual.
+static volatile bool g_touch_hold; // HOLD on: touch stays off with the screen on
+
 static void set_indevs_enabled(bool enable) {
 	lv_indev_t *indev = lv_indev_get_next(NULL);
 	while (indev) {
@@ -1353,7 +1355,7 @@ void power_screen_on(void) {
 		screen_power(true);
 	}
 
-	set_indevs_enabled(true);
+	set_indevs_enabled(!g_touch_hold);
 	indev_timers_set_paused(false);
 
 	// The painting timers come back before the repaint below, and each runs
@@ -1581,6 +1583,18 @@ void power_hold_screen_for_view(bool hold) {
 			lv_display_trigger_activity(g_disp);
 		}
 	}
+}
+
+static void touch_hold_now(void *unused) {
+	(void)unused;
+	if (g_screen_on) {
+		set_indevs_enabled(!g_touch_hold);
+	}
+}
+
+void power_set_touch_hold(bool hold) {
+	g_touch_hold = hold;
+	gui_post(touch_hold_now, NULL);
 }
 
 void power_set_screen_off_enabled(bool enabled) { g_cfg.screen_off_enabled = enabled; }

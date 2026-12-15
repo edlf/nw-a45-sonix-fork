@@ -165,6 +165,10 @@ void power_shutdown(void);
 void power_set_auto_off(bool enabled, uint32_t minutes);
 
 void power_set_screen_off_enabled(bool enabled);
+
+// The HOLD slider: the touch screen takes no input while it is on (the
+// buttons are held in system.c). Any thread.
+void power_set_touch_hold(bool hold);
 void power_set_screen_off_timeout(uint32_t ms);
 
 // "Keep Wi-Fi on": with it, Wi-Fi is never switched off when the screen goes

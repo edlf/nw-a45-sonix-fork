@@ -21,6 +21,8 @@
 
 #include "src/gui/nowplaying/cover.h"
 #include "src/gui/shell/gui.h"
+#include "src/gui/shell/toast.h"
+#include "src/system/core/lang.h"
 #include "src/system/bluetooth/bluetooth.h"
 #include "src/system/bluetooth/btlog.h"
 #include "src/system/bluetooth/btplayer.h"
@@ -1615,7 +1617,44 @@ void input_set_key_lock(bool on) {
 // Whether volume down + power, pressed now, is the lock gesture.
 static bool key_lock_gesture_armed(void) { return key_lock_when_off && !power_screen_is_on(); }
 
-static bool keys_locked(void) { return key_lock_when_off && key_lock_engaged && !power_screen_is_on(); }
+// The HOLD slider on the side (a switch, SW_ROTATE_LOCK, on the
+// "hold-switch" node): while it is on the buttons on the case and the touch
+// screen do nothing, as on the stock player. The power key still turns the
+// screen on and off, so the time and the track can be looked at.
+static volatile bool hold_on;
+static uint32_t hold_toast_at;
+
+static void hold_toast_now(void *unused) {
+	(void)unused;
+	toast_plain(tr("hold_on"));
+}
+
+// From a key thread: tell the user why nothing happened, once in a while.
+static void hold_toast(void) {
+	uint32_t now = lv_tick_get();
+	if (!power_screen_is_on() || (hold_toast_at && now - hold_toast_at < 2000)) {
+		return;
+	}
+	hold_toast_at = now ? now : 1;
+	gui_post(hold_toast_now, NULL);
+}
+
+static void hold_set(bool on) {
+	if (on == hold_on) {
+		return;
+	}
+	hold_on = on;
+	printf("input: HOLD %s\n", on ? "on" : "off");
+	power_set_touch_hold(on);
+	if (on) {
+		hold_toast_at = 0;
+		hold_toast();
+	}
+}
+
+static bool keys_locked(void) {
+	return hold_on || (key_lock_when_off && key_lock_engaged && !power_screen_is_on());
+}
 
 // ---------------------------------------------------------------------------
 // Key combinations: volume up + power (screenshot), volume down + power (key
@@ -1936,6 +1975,20 @@ static void *input_thread_func(void *arg) {
 		return NULL;
 	}
 
+	// The HOLD switch's position at start: events only report changes
+	unsigned long sw[(SW_MAX + 1 + 8 * sizeof(long) - 1) / (8 * sizeof(long))] = {0};
+	if (ioctl(fd, EVIOCGSW(sizeof(sw)), sw) >= 0) {
+		unsigned long bit = 1UL << (SW_ROTATE_LOCK % (8 * sizeof(long)));
+		unsigned long evbits = 0;
+		if (ioctl(fd, EVIOCGBIT(0, sizeof(evbits)), &evbits) >= 0 && (evbits & (1UL << EV_SW))) {
+			unsigned long swbits[sizeof(sw) / sizeof(long)] = {0};
+			if (ioctl(fd, EVIOCGBIT(EV_SW, sizeof(swbits)), swbits) >= 0 &&
+				(swbits[SW_ROTATE_LOCK / (8 * sizeof(long))] & bit)) {
+				hold_set(sw[SW_ROTATE_LOCK / (8 * sizeof(long))] & bit);
+			}
+		}
+	}
+
 	int held = -1;			   // key currently down, or -1
 	uint32_t held_since = 0;   // when it went down
 	uint32_t next_repeat = 0;  // when the next volume step is due
@@ -2037,6 +2090,10 @@ static void *input_thread_func(void *arg) {
 			break;
 		}
 
+		if (ev.type == EV_SW && ev.code == SW_ROTATE_LOCK) {
+			hold_set(ev.value != 0);
+			continue;
+		}
 		if (ev.type != EV_KEY) {
 			continue;
 		}
@@ -2049,6 +2106,9 @@ static void *input_thread_func(void *arg) {
 		// counted towards the combination, or the lock could not be undone.
 		if (keymap_button_for_code(ev.code) != KEYMAP_BTN_COUNT && keys_locked() &&
 			(ev.value != 0 || ev.code != held)) {
+			if (hold_on && ev.value == 1) {
+				hold_toast();
+			}
 			if (ev.code == KEY_VOLUMEDOWN) {
 				if (ev.value == 1) {
 					combo_press(ev.code);
@@ -2233,7 +2293,7 @@ static void start_builtin_input_threads(void) {
 	// The Walkman (mainline): adc-keys names its devices after their DT
 	// nodes, and the power key is the MT6323's.
 	static const char *const NAMES[] = {"md-gpio-keys", "jz adc keyboard", "keys-playback", "keys-volume",
-										"mtk-pmic-keys"};
+										"mtk-pmic-keys", "hold-switch"};
 	const char *touch = panel_touch_device();
 	int found = 0;
 
