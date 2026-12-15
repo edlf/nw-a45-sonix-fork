@@ -286,24 +286,14 @@ static void refresh_headphone_icon(void) {
 		return;
 	}
 
-	// Something left one of the sockets. Pausing belongs here and not further
-	// down because the icon work below returns early in several places, and
-	// because this is the only code that remembers what was plugged in a
-	// quarter of a second ago.
-	//
-	// -1 is the first poll after boot, where there is no "before" to have left.
-	// And only the output actually carrying the music counts: with a DAC on the
-	// port or headphones on the radio, the jacks are not what anyone is
-	// listening to, and pulling a cable out of an unused socket must not stop
-	// the album.
+	// The DAC left the port. Pausing belongs here and not further down because
+	// the icon work below returns early in several places, and because this is
+	// the only code that remembers what was plugged in a quarter of a second
+	// ago. The 3.5 mm jack is not handled here: its switch is an input event,
+	// acted on by the key thread at once, screen on or off (system.c), where
+	// this poll stops with the screen.
 	if (last_usb == 1 && usb == 0) {
 		player_output_unplugged("the USB-C DAC");
-	} else if (last_state > JACK_NONE && state == JACK_NONE && !usb) {
-		char device[160];
-		audio_get_output_device(device, sizeof(device));
-		if (!device[0] || strcmp(device, "default") == 0) {
-			player_output_unplugged("the 3.5 mm jack");
-		}
 	}
 
 	last_state = state;

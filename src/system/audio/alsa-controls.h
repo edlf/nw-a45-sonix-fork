@@ -32,6 +32,9 @@ bool alsa_set_gain_mode(int index, bool lower_volume_first);
 #define JACK_NONE 0
 #define JACK_HEADSET 1 // 3.5 mm
 int headphone_jack_state(void);
+// What the kernel's headphone-detect switch says (system.c's key thread);
+// once set, headphone_jack_state() goes by it.
+void headphone_jack_set(bool inserted);
 
 // The level a volume index stands for, in hundredths of a dB (0 at the top,
 // negative below). ALSA_VOLUME_MUTE_DB100 at index 0. A USB device with a

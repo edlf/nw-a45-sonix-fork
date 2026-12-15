@@ -569,8 +569,16 @@ void set_volume_percent(int percent) {
 
 void change_volume_percent(int delta) { set_volume_percent(get_volume_percent() + delta); }
 
-// Which jack is occupied right now, from the headset switch node.
+static volatile int jack_switch = -1; // SW_HEADPHONE_INSERT, -1 before it is read
+
+void headphone_jack_set(bool inserted) { jack_switch = inserted ? 1 : 0; }
+
+// Which jack is occupied right now: from the kernel's headphone-detect switch,
+// or on a kernel without one, the Android headset switch node.
 int headphone_jack_state(void) {
+	if (jack_switch >= 0) {
+		return jack_switch ? JACK_HEADSET : JACK_NONE;
+	}
 	if (file_matches("/sys/class/switch/headset/state", "1")) {
 		return JACK_HEADSET;
 	}

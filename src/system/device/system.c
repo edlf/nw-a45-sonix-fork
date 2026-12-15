@@ -22,6 +22,8 @@
 #include "src/gui/nowplaying/cover.h"
 #include "src/gui/shell/gui.h"
 #include "src/gui/shell/toast.h"
+#include "src/gui/nowplaying/player.h"
+#include "src/system/audio/usbaudio.h"
 #include "src/system/core/lang.h"
 #include "src/system/bluetooth/bluetooth.h"
 #include "src/system/bluetooth/btlog.h"
@@ -1652,6 +1654,22 @@ static void hold_set(bool on) {
 	}
 }
 
+// The headphones came out of the 3.5 mm jack. Only the output actually
+// carrying the music counts: with a DAC on the port or headphones on the
+// radio the jack is not what anyone is listening to, and pulling a cable out
+// of an unused socket must not stop the album. On the GUI thread.
+static void jack_unplugged_now(void *unused) {
+	(void)unused;
+	if (usbaudio_active()) {
+		return;
+	}
+	char device[160];
+	audio_get_output_device(device, sizeof(device));
+	if (!device[0] || strcmp(device, "default") == 0) {
+		player_output_unplugged("the 3.5 mm jack");
+	}
+}
+
 static bool keys_locked(void) {
 	return hold_on || (key_lock_when_off && key_lock_engaged && !power_screen_is_on());
 }
@@ -1982,9 +2000,14 @@ static void *input_thread_func(void *arg) {
 		unsigned long evbits = 0;
 		if (ioctl(fd, EVIOCGBIT(0, sizeof(evbits)), &evbits) >= 0 && (evbits & (1UL << EV_SW))) {
 			unsigned long swbits[sizeof(sw) / sizeof(long)] = {0};
-			if (ioctl(fd, EVIOCGBIT(EV_SW, sizeof(swbits)), swbits) >= 0 &&
-				(swbits[SW_ROTATE_LOCK / (8 * sizeof(long))] & bit)) {
-				hold_set(sw[SW_ROTATE_LOCK / (8 * sizeof(long))] & bit);
+			unsigned long hp = 1UL << (SW_HEADPHONE_INSERT % (8 * sizeof(long)));
+			if (ioctl(fd, EVIOCGBIT(EV_SW, sizeof(swbits)), swbits) >= 0) {
+				if (swbits[SW_ROTATE_LOCK / (8 * sizeof(long))] & bit) {
+					hold_set(sw[SW_ROTATE_LOCK / (8 * sizeof(long))] & bit);
+				}
+				if (swbits[SW_HEADPHONE_INSERT / (8 * sizeof(long))] & hp) {
+					headphone_jack_set(sw[SW_HEADPHONE_INSERT / (8 * sizeof(long))] & hp);
+				}
 			}
 		}
 	}
@@ -2092,6 +2115,14 @@ static void *input_thread_func(void *arg) {
 
 		if (ev.type == EV_SW && ev.code == SW_ROTATE_LOCK) {
 			hold_set(ev.value != 0);
+			continue;
+		}
+		if (ev.type == EV_SW && ev.code == SW_HEADPHONE_INSERT) {
+			printf("input: headphones %s\n", ev.value ? "in" : "out");
+			headphone_jack_set(ev.value != 0);
+			if (!ev.value) {
+				gui_post(jack_unplugged_now, NULL);
+			}
 			continue;
 		}
 		if (ev.type != EV_KEY) {
@@ -2293,7 +2324,7 @@ static void start_builtin_input_threads(void) {
 	// The Walkman (mainline): adc-keys names its devices after their DT
 	// nodes, and the power key is the MT6323's.
 	static const char *const NAMES[] = {"md-gpio-keys", "jz adc keyboard", "keys-playback", "keys-volume",
-										"mtk-pmic-keys", "hold-switch"};
+										"mtk-pmic-keys", "hold-switch", "headphone-detect"};
 	const char *touch = panel_touch_device();
 	int found = 0;
 
