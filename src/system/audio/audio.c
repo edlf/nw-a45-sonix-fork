@@ -82,6 +82,9 @@ static volatile unsigned loop_turns;
 
 unsigned audio_loop_turns(void) { return loop_turns; }
 
+static snd_pcm_sframes_t pcm_fade_out_tail(snd_pcm_t *pcm);
+static void pcm_fade_in_next(void);
+
 static int64_t pause_stop_stream(snd_pcm_t *pcm, int frame_bytes) {
 	// No stream is a fair answer, not a fault: the device is handed back after
 	// a few seconds of pause and this is called on the way into pause. Alsa
@@ -91,8 +94,10 @@ static int64_t pause_stop_stream(snd_pcm_t *pcm, int frame_bytes) {
 		return 0;
 	}
 
-	snd_pcm_sframes_t queued = 0;
-	if (snd_pcm_delay(pcm, &queued) < 0 || queued < 0) {
+	// Faded out where the sound is, not cut: what the fade discards unheard
+	// is what the resume winds back over.
+	snd_pcm_sframes_t queued = pcm_fade_out_tail(pcm);
+	if (queued < 0 && (snd_pcm_delay(pcm, &queued) < 0 || queued < 0)) {
 		queued = 0; // buffered amount unknown: resume a touch late
 	}
 
@@ -2334,8 +2339,154 @@ static int pcm_wait_or_wake(snd_pcm_t *pcm, int timeout_ms) {
 	return (revents & POLLOUT) ? 1 : 0;
 }
 
+// ---------------------------------------------------------------------------
+// Fading the edges of a stream that is cut
+//
+// A stream stopped with snd_pcm_drop() -- next, previous, stop, a seek, a
+// pause -- stops mid-waveform: the DAC goes from wherever the music was
+// straight to zero, and that step is a click. A stream started mid-track (a
+// seek, an unpause) is the same step the other way. The codec's own digital
+// mutes do not help: they step too, and click as much or worse.
+//
+// So the samples themselves are faded, as the end of a track already is. On
+// the way out, the queue is wound back to a few milliseconds ahead of what the
+// card is playing and written again from a copy of it with a short fade to
+// silence, then played out: TAIL_FADE_MS later than a bare drop, which nobody
+// hears under the press of a key. On the way back in, the first frames after a
+// seek or an unpause ramp up.
+//
+// Only on the card itself: Bluetooth cannot rewind (and bluealsa has its own
+// gap at a switch), and a DoP stream is data, not samples to scale.
+// ---------------------------------------------------------------------------
+
+#define TAIL_FADE_MS 25
+// Left as it is ahead of the fade: what the card may already have fetched.
+#define TAIL_KEEP_MS 8
+
+// The frames written lately, as many as the device's buffer holds.
+static struct {
+	snd_pcm_t *pcm;
+	int frame_bytes;
+	int bits; // 16 or 32: the device's sample container
+	int rate;
+	unsigned char *ring;
+	size_t cap; // frames
+	uint64_t total; // frames written to this stream so far
+} tail;
+
+static bool tail_passthrough; // the current track is DoP: no fades
+static bool tail_fade_in_pending;
+
+static void pcm_fade_in_next(void) { tail_fade_in_pending = true; }
+
+static void tail_gain(unsigned char *frames, snd_pcm_uframes_t count, int channels, int bits, bool out,
+					  snd_pcm_uframes_t span) {
+	for (snd_pcm_uframes_t i = 0; i < count; i++) {
+		// Linear, as the test that sounded clean was.
+		double g = out ? (double)(span - i) / span : (double)i / span;
+		for (int c = 0; c < channels; c++) {
+			if (bits == 32) {
+				int32_t *v = (int32_t *)frames + i * channels + c;
+				*v = (int32_t)(*v * g);
+			} else {
+				int16_t *v = (int16_t *)frames + i * channels + c;
+				*v = (int16_t)(*v * g);
+			}
+		}
+	}
+}
+
+static void tail_record(snd_pcm_t *pcm, const void *buf, snd_pcm_uframes_t frames, int channels, int rate, int bits) {
+	int fb = channels * (bits / 8);
+	if (pcm_is_bluetooth(pcm) || (bits != 16 && bits != 32)) {
+		tail.pcm = NULL;
+		return;
+	}
+	if (pcm != tail.pcm || fb != tail.frame_bytes || rate != tail.rate || bits != tail.bits) {
+		snd_pcm_uframes_t buffer_size = 0, period_size = 0;
+		if (snd_pcm_get_params(pcm, &buffer_size, &period_size) < 0 || buffer_size == 0) {
+			tail.pcm = NULL;
+			return;
+		}
+		if (buffer_size * fb > tail.cap * tail.frame_bytes || !tail.ring) {
+			unsigned char *ring = realloc(tail.ring, buffer_size * fb);
+			if (!ring) {
+				tail.pcm = NULL;
+				return;
+			}
+			tail.ring = ring;
+		}
+		tail.pcm = pcm;
+		tail.frame_bytes = fb;
+		tail.bits = bits;
+		tail.rate = rate;
+		tail.cap = buffer_size;
+		tail.total = 0;
+	}
+	const unsigned char *from = buf;
+	snd_pcm_uframes_t n = frames;
+	if (n > tail.cap) {
+		from += (n - tail.cap) * fb;
+		n = tail.cap;
+	}
+	size_t at = (size_t)((tail.total + (frames - n)) % tail.cap);
+	size_t first = tail.cap - at < n ? tail.cap - at : n;
+	memcpy(tail.ring + at * fb, from, first * fb);
+	memcpy(tail.ring, from + first * fb, (n - first) * fb);
+	tail.total += frames;
+}
+
+// Fades the stream out where the card is playing and waits until it has.
+// Returns how many queued frames were discarded unheard, or -1 when it did
+// nothing (the caller's drop is then the old bare cut).
+static snd_pcm_sframes_t pcm_fade_out_tail(snd_pcm_t *pcm) {
+	if (!pcm || pcm != tail.pcm || tail_passthrough || snd_pcm_state(pcm) != SND_PCM_STATE_RUNNING) {
+		return -1;
+	}
+	snd_pcm_sframes_t can = snd_pcm_rewindable(pcm);
+	snd_pcm_sframes_t keep = (snd_pcm_sframes_t)tail.rate * TAIL_KEEP_MS / 1000;
+	if (can <= keep || (uint64_t)(can - keep) > tail.total || (size_t)(can - keep) > tail.cap) {
+		return -1;
+	}
+	snd_pcm_sframes_t back = snd_pcm_rewind(pcm, (snd_pcm_uframes_t)(can - keep));
+	if (back <= 0) {
+		return -1;
+	}
+	snd_pcm_uframes_t span = (snd_pcm_uframes_t)tail.rate * TAIL_FADE_MS / 1000;
+	snd_pcm_uframes_t n = (snd_pcm_uframes_t)back < span ? (snd_pcm_uframes_t)back : span;
+	int fb = tail.frame_bytes;
+	int channels = fb / (tail.bits / 8);
+	unsigned char *fade = calloc(span + span / 4, fb); // the fade, then a little silence
+	if (!fade) {
+		snd_pcm_forward(pcm, (snd_pcm_uframes_t)back);
+		return -1;
+	}
+	uint64_t start = tail.total - (uint64_t)back;
+	for (snd_pcm_uframes_t i = 0; i < n; i++) {
+		memcpy(fade + i * fb, tail.ring + (size_t)((start + i) % tail.cap) * fb, fb);
+	}
+	tail_gain(fade, n, channels, tail.bits, true, n);
+	tail.total = start;
+	snd_pcm_sframes_t w = snd_pcm_writei(pcm, fade, span + span / 4);
+	free(fade);
+	if (w > 0) {
+		tail.total += (uint64_t)w;
+		snd_pcm_drain(pcm); // the keep and the fade: some 40 ms
+	}
+	return back - (snd_pcm_sframes_t)n;
+}
+
 static snd_pcm_sframes_t pcm_write_recover(snd_pcm_t **pcm, const void *buf, snd_pcm_uframes_t frames, int channels,
 										   int rate, int bits, snd_pcm_uframes_t *period) {
+	// After a seek or an unpause the stream starts mid-waveform: ramp it in.
+	// The buffer is the caller's work buffer, refilled every turn.
+	if (tail_fade_in_pending) {
+		tail_fade_in_pending = false;
+		if (*pcm && !pcm_is_bluetooth(*pcm) && !tail_passthrough && (bits == 16 || bits == 32)) {
+			snd_pcm_uframes_t span = (snd_pcm_uframes_t)rate * TAIL_FADE_MS / 1000;
+			tail_gain((unsigned char *)buf, frames < span ? frames : span, channels, bits, false, span);
+		}
+	}
 	for (int attempt = 0; attempt < 8; attempt++) {
 		if (!*pcm) {
 			return -EIO; // a previous recovery closed it and could not get it back
@@ -2380,6 +2531,9 @@ static snd_pcm_sframes_t pcm_write_recover(snd_pcm_t **pcm, const void *buf, snd
 			written = pcm_write_bluetooth(*pcm, buf, frames, channels * (bits / 8));
 		} else {
 			written = snd_pcm_writei(*pcm, buf, frames);
+		}
+		if (written > 0) {
+			tail_record(*pcm, buf, (snd_pcm_uframes_t)written, channels, rate, bits);
 		}
 		if (written >= 0) {
 			playback_wrote(*pcm, (snd_pcm_uframes_t)written);
@@ -2467,11 +2621,14 @@ static void seek_flush(snd_pcm_t *pcm) {
 	if (pcm_is_bluetooth(pcm)) {
 		return;
 	}
+	pcm_fade_out_tail(pcm);
 	snd_pcm_drop(pcm);
 	snd_pcm_prepare(pcm);
+	pcm_fade_in_next();
 }
 
 static void play_wav_file(const char *filepath) {
+	tail_passthrough = false;
 	FILE *f = NULL;
 	wav_info_t info;
 	int parsed = parse_wav(filepath, &info, &f);
@@ -2741,6 +2898,7 @@ static void play_wav_file(const char *filepath) {
 					}
 					period_size = new_period;
 					fprintf(stderr, "audio[%ld]: device taken back for the unpause\n", log_ms());
+					pcm_fade_in_next();
 					// A reopen is a fresh start for the sink as much as a new
 					// track is, and the clock has to start again with it: left
 					// armed from the track, the probe would charge the whole
@@ -2913,6 +3071,7 @@ static void play_wav_file(const char *filepath) {
 			}
 			pcm_drain_bounded(pcm_handle);
 		} else {
+			pcm_fade_out_tail(pcm_handle);
 			snd_pcm_drop(pcm_handle);
 			}
 		snd_pcm_close(pcm_handle);
@@ -3049,6 +3208,7 @@ static void play_decoded_file(const char *filepath, decode_format_t format) {
 	// DoP: the frames are DSD bits with a marker byte the DAC watches for, not
 	// audio. Nothing in the chain may touch them -- see decoder_passthrough().
 	bool passthrough = decoder_passthrough(dec);
+	tail_passthrough = passthrough;
 	int dsd_multiple = decoder_dsd_multiple(dec);
 
 	// Hi-res sources go to the DAC at their real depth: a 24-bit FLAC plays
@@ -3376,6 +3536,7 @@ static void play_decoded_file(const char *filepath, decode_format_t format) {
 					chunk_frames = new_chunk;
 					period_size = new_period;
 					fprintf(stderr, "audio[%ld]: device taken back for the unpause\n", log_ms());
+					pcm_fade_in_next();
 					// A reopen is a fresh start for the sink as much as a new
 					// track is, and the clock has to start again with it: left
 					// armed from the track, the probe would charge the whole
@@ -3625,6 +3786,7 @@ static void play_decoded_file(const char *filepath, decode_format_t format) {
 			}
 			pcm_drain_bounded(pcm_handle);
 		} else {
+			pcm_fade_out_tail(pcm_handle);
 			snd_pcm_drop(pcm_handle);
 			}
 		snd_pcm_close(pcm_handle);
