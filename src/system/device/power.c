@@ -293,14 +293,14 @@ static bool g_screen_view_hold; // see power_hold_screen_for_view
 // The BQ24262 driver keeps the limit itself: charge_control_end_threshold
 // (50..100) stops the charge at that level of the battery's own capacity, and
 // battery/status says "Not charging" while it holds. It is lost at reboot;
-// /etc/charge-limit, one number, is what S12charge-limit applies at boot. When
+// /usr/data/charge-limit, one number, is what S12charge-limit applies at boot. When
 // the node is missing the setting is remembered but cannot be enforced, and
 // the settings page says so rather than pretending.
 // ---------------------------------------------------------------------------
 
 #define WALKMAN_LIMIT_NODE "/sys/class/power_supply/battery/charge_control_end_threshold"
 #define WALKMAN_STATUS_NODE "/sys/class/power_supply/battery/status"
-#define WALKMAN_LIMIT_FILE "/etc/charge-limit"
+#define WALKMAN_LIMIT_FILE "/usr/data/charge-limit"
 
 static int g_charge_limit = 100; // 100 = charge to full
 static bool g_walkman_limit;	 // WALKMAN_LIMIT_NODE is there and writable

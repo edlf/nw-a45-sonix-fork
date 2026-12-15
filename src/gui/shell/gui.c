@@ -20,6 +20,7 @@
 #include "src/gui/settings/kblayoutpage.h"
 #include "src/gui/settings/devoptions.h"
 #include "src/gui/settings/processespage.h"
+#include "src/gui/settings/debugpage.h"
 #include "src/gui/settings/language.h"
 #include "src/gui/library/libraryscan.h"
 #include "src/gui/shell/lowbattery.h"
@@ -591,6 +592,7 @@ static const deferred_page_t deferred_pages[] = {
 	{"settings", settings_init},
 	{"devoptions", devoptions_init},
 	{"processespage", processespage_init}, // the processes page the devoptions entry opens
+	{"debugpage", debugpage_init},		   // and the hardware debug page beside it
 	// after devoptions: the system entry opens the page that can unlock it
 	{"systempage", systempage_init},
 	{"appearance", appearance_init},
@@ -720,6 +722,7 @@ void gui_init(gui_config_t *cfg) {
 	settings_screen = lv_obj_create(NULL);
 	devoptions_screen = lv_obj_create(NULL);
 	processespage_screen = lv_obj_create(NULL);
+	debugpage_screen = lv_obj_create(NULL);
 	systempage_screen = lv_obj_create(NULL);
 	sysinfo_screen = lv_obj_create(NULL);
 	libraryscan_screen = lv_obj_create(NULL);
@@ -794,7 +797,7 @@ void gui_init(gui_config_t *cfg) {
 	// menu.
 	lv_obj_t *const back_swipe_screens[] = {
 		main_menu_screen, music_screen,			browser_screen,	  settings_screen,
-		devoptions_screen, processespage_screen, musicsettings_screen, audiosettings_screen, powersettings_screen, appearance_screen,
+		devoptions_screen, processespage_screen, debugpage_screen, musicsettings_screen, audiosettings_screen, powersettings_screen, appearance_screen,
 		language_screen,
 		medialist_screen,  medialist_tracks_screen, medialist_albums_screen,
 		queue_screen,	  details_screen,

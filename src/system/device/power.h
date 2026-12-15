@@ -143,7 +143,7 @@ void power_set_charge_limit(int percent);
 int power_get_charge_limit(void); // 100 when no limit is set
 bool power_charge_limit_supported(void);
 
-// The limit as saved for the next boot (/etc/charge-limit, which
+// The limit as saved for the next boot (/usr/data/charge-limit, which
 // S12charge-limit applies), or -1 when there is none.
 int power_saved_charge_limit(void);
 

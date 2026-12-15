@@ -7,6 +7,7 @@
 
 #include "src/gui/fonts/fonts.h"
 #include "src/gui/settings/processespage.h"
+#include "src/gui/settings/debugpage.h"
 #include "src/gui/shell/settingsrow.h"
 #include "src/gui/shell/switcher.h"
 #include "src/gui/shell/theme.h"
@@ -199,6 +200,8 @@ void devoptions_init(gui_config_t *cfg) {
 	// Opens the page showing RAM and running processes. A navigation row with a
 	// chevron, like the developer options entry on the previous page.
 	settingsrow_add(container, "processes", NULL, switch_screen_cb, processespage_screen);
+	// What the charger, the DAC and the PMIC report, live.
+	settingsrow_add(container, "debug", NULL, switch_screen_cb, debugpage_screen);
 
 	update_adb_row();
 	update_log_row();
