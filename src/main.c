@@ -759,6 +759,8 @@ int main(void) {
 		// otherwise wake it at once. NULL on the host build like every other
 		// device path, so nothing touches the developer's own machine.
 		.power_state_path = "/sys/power/state",
+		// Off while the screen is dark (CPU hotplug through the SPM)
+		.spare_cpu_online_path = "/sys/devices/system/cpu/cpu1/online",
 #endif
 		.brightness = -1, // adopt the panel's current level as the on-brightness
 		.screen_off_enabled = false,

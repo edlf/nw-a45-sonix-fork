@@ -35,6 +35,9 @@ typedef struct {
 	const char *max_brightness_path; // e.g. /sys/class/backlight/backlight_pwm0/max_brightness
 	const char *blank_path;			 // e.g. /sys/class/graphics/fb0/blank (screen on/off: 0=on, 1=off)
 	const char *power_state_path;	 // e.g. /sys/power/state ("mem" = suspend to RAM); NULL = never
+	// A CPU taken offline while the screen is dark, e.g.
+	// /sys/devices/system/cpu/cpu1/online; NULL = leave the CPUs alone
+	const char *spare_cpu_online_path;
 
 	// Desired on-screen backlight level in raw backlight units. If <= 0 at
 	// init, the current sysfs value is adopted as the on-level instead.

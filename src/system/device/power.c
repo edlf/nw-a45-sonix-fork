@@ -147,6 +147,15 @@ static void write_long_to_file(const char *path, long value) {
 	fclose(f);
 }
 
+// The second core while the screen is dark: playback, Bluetooth and the
+// USB DAC fit in one core many times over, and an idle core still leaks at
+// the voltage the busy one asks for. Back on before the wake frame is drawn.
+static void spare_cpu_set(bool online) {
+	if (g_cfg.spare_cpu_online_path) {
+		write_long_to_file(g_cfg.spare_cpu_online_path, online ? 1 : 0);
+	}
+}
+
 static long brightness_max(void) { return g_max_brightness > 0 ? g_max_brightness : BRIGHTNESS_MAX_DEFAULT; }
 
 // Write a backlight level to sysfs, clamped to [BRIGHTNESS_MIN, max]. No-op on
@@ -1251,6 +1260,8 @@ void power_screen_off(void) {
 	// seconds of clock, not however long was left on the slow timer.
 	clock_remember();
 
+	spare_cpu_set(false);
+
 	fprintf(stderr, "power: screen off\n");
 }
 
@@ -1284,6 +1295,7 @@ void power_screen_on(void) {
 		return;
 	}
 	g_screen_on = true;
+	spare_cpu_set(true);
 
 	// And disarms the automatic-shutdown RTC alarm: there is a user. The
 	// shutdown timer goes back to zero here and stays there until the screen is
@@ -1582,6 +1594,7 @@ void power_get_config(power_config_t *out) {
 
 void power_init(const power_config_t *cfg, lv_display_t *disp) {
 	g_cfg = *cfg;
+	spare_cpu_set(true); // a player that died with the screen dark left it off
 	g_disp = disp;
 	g_refr_timer = disp ? lv_display_get_refr_timer(disp) : NULL;
 	g_screen_on = true;
