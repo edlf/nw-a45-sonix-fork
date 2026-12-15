@@ -140,6 +140,9 @@ ICONS = [
     # The FM radio tile, on the Walkman only.
     ("radio.svg", "menu_radio", MAIN_MENU_ICON_SIZE),
     ("folder.svg", "menu_file_explorer", MAIN_MENU_ICON_SIZE),
+    # The More page's tiles and the tile that opens it.
+    ("headphones.svg", "menu_dac", MAIN_MENU_ICON_SIZE),
+    ("more.svg", "menu_more", MAIN_MENU_ICON_SIZE),
     # Corner buttons on the index pages: the sort direction, and the menu of
     # ways to start an artist.
     ("list-a-z.svg", "sort_az", 34),
@@ -310,6 +313,10 @@ ICONS = [
     # The heart that jumps out when the coffee QR code is closed. 160 px
     # because the animation grows it to 1:1 and no further.
     ("heart.svg", "heart", 160),
+
+    # The DAC page's charging button: allowed, held off.
+    ("zap.svg", "zap", 34),
+    ("zap-off.svg", "zap_off", 34),
 ]
 
 COLOR_ICONS = [
@@ -323,6 +330,7 @@ COLOR_ICONS = [
 
     # The page where the player stops being a player.
     ("bluetooth-receiver-icon-page.png", "bluetooth_receiver_page", 200),
+    ("dac-icon-page.png", "dac_page", 200),
 
 ]
 

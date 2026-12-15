@@ -8,6 +8,7 @@
 // getter, and both places here have to read the period before changing it.
 #include "lvgl/src/misc/lv_timer_private.h"
 
+#include "src/system/audio/usbdac.h"
 #include "src/system/audio/waveform.h"
 #include "src/system/device/system.h"
 
@@ -481,6 +482,7 @@ static bool bluetooth_in_use(void) {
 static bool player_is_busy(bool playing, uint32_t input_idle) {
 	return playing ||						 // a track
 		   input_idle < POWER_TICK_MS * 4 || // a key just pressed
+		   usbdac_is_active() ||			 // a computer feeding the DAC
 		   library_scan_running();			 // a scan, which is also writing to the card
 }
 
@@ -1056,6 +1058,12 @@ static void suspend_if_idle(uint32_t now, bool playing) {
 	// A cable is the one case where sleeping saves nothing that matters.
 	if (usb_vbus_present()) {
 		mem_skip("the charger is plugged in");
+		return;
+	}
+	// A computer feeding the DAC, which the suspend would cut. Below the cable
+	// itself, and kept because a host can hold the port without VBUS.
+	if (usbdac_is_active()) {
+		mem_skip("the USB DAC is on");
 		return;
 	}
 	// And ADB, which is the same cable carrying something. adbd survives the

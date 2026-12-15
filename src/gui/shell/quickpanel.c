@@ -15,6 +15,7 @@
 #include "src/gui/shell/theme.h"
 #include "src/gui/shell/toast.h"
 #include "src/system/bluetooth/btreceiver.h"
+#include "src/system/audio/usbdac.h"
 #include "src/gui/shell/switcher.h"
 #include "src/gui/shell/topbar.h"
 #include "src/gui/wireless/wifisettings.h"
@@ -474,12 +475,12 @@ static void panel_prepare(void) {
 	topbar_bring_to_front();
 }
 
-// While the device is acting as a Bluetooth receiver it is not playing
-// anything, and that page is meant to stay in front, so the control centre
+// While the device is acting as a USB sound card or a Bluetooth receiver it is
+// not playing anything, and those pages are meant to stay in front, so the control centre
 // would show transport buttons for a transport that is not running. It refuses
 // to open instead.
 bool quickpanel_blocked(void) {
-	return btreceiver_is_active();
+	return usbdac_is_active() || btreceiver_is_active();
 }
 
 void quickpanel_open(void) {

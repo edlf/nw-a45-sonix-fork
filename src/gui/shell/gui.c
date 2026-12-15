@@ -43,6 +43,9 @@
 #include "src/gui/shell/quickpanel.h"
 #include "src/gui/bluetooth/btreceiverpage.h"
 #include "src/gui/audio/radiopage.h"
+#include "src/gui/audio/dacpage.h"
+#include "src/gui/shell/morepage.h"
+#include "src/system/audio/usbdac.h"
 #include "src/system/bluetooth/btreceiver.h"
 #include "src/gui/library/search.h"
 #include "src/gui/settings/settings.h"
@@ -471,6 +474,12 @@ static void key_async_cb(void *user_data) {
 	gui_key_t key = (gui_key_t)(uintptr_t)user_data;
 	gui_pages_build_all();
 
+	// In DAC mode the transport is the computer's: a side key here would start
+	// a local track that fights the bridge for the codec.
+	if (usbdac_is_active()) {
+		return;
+	}
+
 	// The side keys act on the local transport, except in receiver mode: the
 	// press still means what it says, it just has somewhere else to go. The
 	// music is on the phone at the other end, so the key is sent there over
@@ -568,9 +577,11 @@ static const deferred_page_t deferred_pages[] = {
 	{"btsettings", btsettings_init},
 	{"wireless", wireless_init},
 	{"radiopage", radiopage_init},
+	{"dacpage", dacpage_init},
 	{"textview", textview_init},   // before filespage: a text file tapped there opens here
 	{"imageview", imageview_init}, // likewise, for a picture
 	{"filespage", filespage_init},
+	{"morepage", morepage_init}, // its tiles open the DAC page and the file manager
 	// remap before settings: the key-remap row carries the pointer to its
 	// screen, which has to exist already. The control centre's order page is
 	// reached from the same page and has to exist for the same reason.
@@ -724,6 +735,8 @@ void gui_init(gui_config_t *cfg) {
 	details_screen = lv_obj_create(NULL);
 	wireless_screen = lv_obj_create(NULL);
 	radiopage_screen = lv_obj_create(NULL);
+	dacpage_screen = lv_obj_create(NULL);
+	morepage_screen = lv_obj_create(NULL);
 	wifisettings_screen = lv_obj_create(NULL);
 	btsettings_screen = lv_obj_create(NULL);
 	btaudio_screen = lv_obj_create(NULL);
@@ -769,6 +782,7 @@ void gui_init(gui_config_t *cfg) {
 		// one gesture doing two contradictory things. The back swipe is the
 		// only way out of it.
 		medialist_tracks_screen, medialist_albums_screen, wireless_screen,
+		morepage_screen,
 	};
 	for (size_t i = 0; i < sizeof(player_swipe_screens) / sizeof(player_swipe_screens[0]); i++) {
 		player_sheet_attach_drag(player_swipe_screens[i], true);
@@ -787,7 +801,7 @@ void gui_init(gui_config_t *cfg) {
 		wireless_screen,
 		radiopage_screen,
 		wifisettings_screen,
-		btsettings_screen, btaudio_screen,	 airpodspage_screen,
+		btsettings_screen, btaudio_screen,	 airpodspage_screen, morepage_screen,
 	};
 	for (size_t i = 0; i < sizeof(back_swipe_screens) / sizeof(back_swipe_screens[0]); i++) {
 		switcher_attach_back_gesture(back_swipe_screens[i]);

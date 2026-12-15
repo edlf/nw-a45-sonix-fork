@@ -72,6 +72,8 @@ extern const lv_image_dsc_t icon_menu_wifi_settings;
 extern const lv_image_dsc_t icon_menu_bluetooth;
 extern const lv_image_dsc_t icon_menu_radio;
 extern const lv_image_dsc_t icon_menu_file_explorer;
+extern const lv_image_dsc_t icon_menu_dac;
+extern const lv_image_dsc_t icon_menu_more;
 extern const lv_image_dsc_t icon_sort_az;
 extern const lv_image_dsc_t icon_sort_za;
 extern const lv_image_dsc_t icon_sort_date_old;
@@ -170,10 +172,13 @@ extern const lv_image_dsc_t icon_airpods_anc;
 extern const lv_image_dsc_t icon_airpods_transparency;
 extern const lv_image_dsc_t icon_airpods_adaptive;
 extern const lv_image_dsc_t icon_heart;
+extern const lv_image_dsc_t icon_zap;
+extern const lv_image_dsc_t icon_zap_off;
 extern const lv_image_dsc_t icon_quality_lossy;
 extern const lv_image_dsc_t icon_quality_cd;
 extern const lv_image_dsc_t icon_quality_hifi;
 extern const lv_image_dsc_t icon_quality_dsd;
 extern const lv_image_dsc_t icon_bluetooth_receiver_page;
+extern const lv_image_dsc_t icon_dac_page;
 
 #endif // ICONS_H

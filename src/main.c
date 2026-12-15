@@ -17,6 +17,7 @@
 #include <unistd.h>
 
 #include "src/gui/nowplaying/cover.h"
+#include "src/system/audio/usbdac.h"
 #include "src/system/audio/waveform.h"
 #include "src/gui/fonts/fonts.h"
 #include "src/gui/shell/gui.h"
@@ -546,6 +547,9 @@ int main(void) {
 	storage_set_check_callback(card_check_notify);
 	storage_set_repair_prompt(card_repair_prompt, cardrepair_cancel);
 	system_start_services(&system_cfg, post_gui_popup, NULL);
+	// DAC mode survives a restart of the player (usbmode keeps it): put its
+	// charging choice back.
+	usbdac_init();
 
 #ifndef HOST_BUILD
 	logging_attach_sd(storage_sd_root());
