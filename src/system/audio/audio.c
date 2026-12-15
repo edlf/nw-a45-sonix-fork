@@ -1505,6 +1505,17 @@ static snd_pcm_t *open_pcm_device_now(int channels, int sample_rate, int bits_pe
 		}
 	}
 
+	// The built-in DAC up to 96 kHz: four periods of 16384 frames instead of
+	// eight of 4096. Every period is an interrupt and a turn of the playback
+	// thread, eleven a second at 44.1 kHz, the screen dark or not; this is 2.7,
+	// and the buffer doubles to ~1.5 s (0.68 s at 96 kHz), more than ever in
+	// hand against a stall. The AFE takes it: periods up to 256 KiB, buffers
+	// up to 1 MiB (here 512 KiB at most, 32-bit samples).
+	if (!bt_device && !usb_card && sample_rate <= 96000) {
+		period_size = 16384;
+		periods = 4;
+	}
+
 	// The space as it stands before the buffer is sized, for the retry below:
 	// once a size has been asked for, the parameters hold that one value and
 	// nothing else.
