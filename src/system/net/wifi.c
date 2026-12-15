@@ -262,7 +262,16 @@ static uint32_t now_ms(void) {
 	return (uint32_t)(ts.tv_sec * 1000u + ts.tv_nsec / 1000000u);
 }
 
-bool wifi_available(void) { return access("/sys/class/net/" WIFI_IFACE, F_OK) == 0; }
+// The Walkman's WiFi function as the device tree describes it. Asked as well as
+// the interface, because switching WiFi off unloads the driver (wifi_off.sh,
+// so that the chip stops waking suspend) and wlan0 goes with it: the interface
+// alone would make WiFi "not available" from then on, and the switch that
+// would load the driver again refuse to try.
+#define WIFI_DEVICE "/sys/bus/platform/devices/180f0000.wifi"
+
+bool wifi_available(void) {
+	return access("/sys/class/net/" WIFI_IFACE, F_OK) == 0 || access(WIFI_DEVICE, F_OK) == 0;
+}
 
 // ---------------------------------------------------------------------------
 // parsing what wpa_supplicant says
