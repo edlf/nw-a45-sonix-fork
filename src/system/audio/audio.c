@@ -802,11 +802,76 @@ static bool pcm_is_bluetooth(snd_pcm_t *pcm) {
 // queued, sleep, ask again, and give up at the deadline. snd_pcm_delay() reads
 // the stream's pointer and cannot block. On a real card the ordinary drain is
 // used, bounded by a clock that always runs.
+// The built-in DAC's low-power device (hw:0,2, what "default" plays to): its
+// Cortex-M4 copies the stream into the AFE's own memory up to some 0.7 s ahead
+// of what is heard, and the stream's pointer is that copy.
+static bool pcm_is_lowpower(snd_pcm_t *pcm) {
+	snd_pcm_info_t *info;
+	snd_pcm_info_alloca(&info);
+	if (!pcm || snd_pcm_info(pcm, info) < 0) {
+		return false;
+	}
+	const char *id = snd_pcm_info_get_id(info);
+	return id && strstr(id, "lowpower") != NULL;
+}
+
+// A drain there ends once the last frame is copied, and the stop that follows
+// takes what was still to be heard with it: the end of the album, or a fade.
+// So silence as long as the copy's lead, and a little more, goes in after it
+// first, and that is what the stop cuts instead.
+#define LOWPOWER_PAD_MARGIN_MS 60
+
+// How far the copy is ahead of what is heard: the stream's delay less what
+// still waits in its own buffer.
+static snd_pcm_uframes_t lowpower_lead(snd_pcm_t *pcm) {
+	snd_pcm_uframes_t buffer_size, period_size;
+	snd_pcm_sframes_t avail, delay;
+	if (snd_pcm_get_params(pcm, &buffer_size, &period_size) < 0 || snd_pcm_avail_delay(pcm, &avail, &delay) < 0 ||
+		avail < 0 || (snd_pcm_uframes_t)avail > buffer_size) {
+		return 0;
+	}
+	snd_pcm_sframes_t lead = delay - (snd_pcm_sframes_t)(buffer_size - (snd_pcm_uframes_t)avail);
+	return lead > 0 ? (snd_pcm_uframes_t)lead : 0;
+}
+
+static void pcm_pad_lowpower(snd_pcm_t *pcm) {
+	snd_pcm_hw_params_t *hw;
+	snd_pcm_hw_params_alloca(&hw);
+	snd_pcm_format_t format;
+	unsigned int channels, rate;
+	if (snd_pcm_hw_params_current(pcm, hw) < 0 || snd_pcm_hw_params_get_format(hw, &format) < 0 ||
+		snd_pcm_hw_params_get_channels(hw, &channels) < 0 || snd_pcm_hw_params_get_rate(hw, &rate, NULL) < 0) {
+		return;
+	}
+	snd_pcm_uframes_t frames = lowpower_lead(pcm) + (snd_pcm_uframes_t)rate * LOWPOWER_PAD_MARGIN_MS / 1000;
+	ssize_t frame_bytes = snd_pcm_frames_to_bytes(pcm, 1);
+	if (frame_bytes <= 0) {
+		return;
+	}
+	unsigned char *silence = malloc((size_t)frames * (size_t)frame_bytes);
+	if (!silence) {
+		return;
+	}
+	snd_pcm_format_set_silence(format, silence, (unsigned int)(frames * channels));
+	snd_pcm_uframes_t done = 0;
+	while (done < frames) {
+		snd_pcm_sframes_t w = snd_pcm_writei(pcm, silence + done * (size_t)frame_bytes, frames - done);
+		if (w <= 0) {
+			break;
+		}
+		done += (snd_pcm_uframes_t)w;
+	}
+	free(silence);
+}
+
 static void pcm_drain_bounded(snd_pcm_t *pcm) {
 	if (!pcm) {
 		return;
 	}
 	if (!pcm_is_bluetooth(pcm)) {
+		if (snd_pcm_state(pcm) == SND_PCM_STATE_RUNNING && pcm_is_lowpower(pcm)) {
+			pcm_pad_lowpower(pcm);
+		}
 		snd_pcm_drain(pcm);
 		return;
 	}
@@ -2482,6 +2547,12 @@ static snd_pcm_sframes_t pcm_fade_out_tail(snd_pcm_t *pcm) {
 	free(fade);
 	if (w > 0) {
 		tail.total += (uint64_t)w;
+		// The low-power device copies ahead of what is heard: the fade has to
+		// be followed by that much more silence before the stop. It is heard
+		// some 0.7 s after the key, which is what that device costs.
+		if (pcm_is_lowpower(pcm)) {
+			pcm_pad_lowpower(pcm);
+		}
 		snd_pcm_drain(pcm); // the keep and the fade: some 40 ms
 	}
 	return back - (snd_pcm_sframes_t)n;

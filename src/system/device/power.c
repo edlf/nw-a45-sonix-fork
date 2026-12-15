@@ -461,6 +461,11 @@ static bool g_wifi_parked; // this module switched it off, so it switches it bac
 static bool g_wifi_keep_on; // the user's "Keep Wi-Fi on": never parked, no standby under it
 static bool g_bt_parked;
 
+// "Keep Wi-Fi on" is about a radio the user has switched on: with Wi-Fi off in
+// the settings it keeps nothing on. Parked counts as on: that is this module's
+// doing, not the user's.
+static bool wifi_keep_on_applies(void) { return g_wifi_keep_on && (g_wifi_parked || wifi_get_enabled()); }
+
 // Whether the network is busy rather than an idle drain.
 static bool wifi_in_use(void) {
 	// A scan or a connect in flight counts as use: parking the radio out from
@@ -558,7 +563,7 @@ static uint32_t g_bt_idle_since;
 // back if it was parked before the cable went in, so the player can be reached
 // over the network while it charges.
 static void park_radios_if_idle(uint32_t now, bool plugged) {
-	if ((plugged || g_wifi_keep_on) && g_wifi_parked) {
+	if ((plugged || wifi_keep_on_applies()) && g_wifi_parked) {
 		g_wifi_parked = false;
 		printf("power: Wi-Fi back on, %s\n", plugged ? "cable in" : "kept on");
 		wifi_set_enabled_transient(true);
@@ -570,7 +575,7 @@ static void park_radios_if_idle(uint32_t now, bool plugged) {
 	if (g_screen_on || bluetooth_in_use()) {
 		g_bt_idle_since = now;
 	}
-	if (g_screen_on || plugged || g_wifi_keep_on || wifi_wanted()) {
+	if (g_screen_on || plugged || wifi_keep_on_applies() || wifi_wanted()) {
 		g_wifi_idle_since = now;
 	}
 	if (g_screen_on) {
@@ -1059,7 +1064,7 @@ static void suspend_if_idle(uint32_t now, bool playing) {
 	// The kernel cannot keep the Wi-Fi chip alive through the suspend, so
 	// keeping it on means staying awake. Wi-Fi switched off by the user lets
 	// the device sleep again.
-	if (g_wifi_keep_on && wifi_get_enabled()) {
+	if (wifi_keep_on_applies()) {
 		mem_skip("Wi-Fi is kept on");
 		return;
 	}

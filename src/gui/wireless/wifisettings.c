@@ -559,6 +559,20 @@ static void rebuild_list(void) {
 // the page's own controls
 // ---------------------------------------------------------------------------
 
+// "Keep Wi-Fi on" means nothing with Wi-Fi off: greyed out until it is on.
+static lv_obj_t *keep_on_switch;
+
+static void keep_on_follow_wifi(bool wifi_on) {
+	if (!keep_on_switch) {
+		return;
+	}
+	if (wifi_on) {
+		lv_obj_remove_state(keep_on_switch, LV_STATE_DISABLED);
+	} else {
+		lv_obj_add_state(keep_on_switch, LV_STATE_DISABLED);
+	}
+}
+
 static void switch_changed_cb(lv_event_t *e) {
 	(void)e;
 	bool on = lv_obj_has_state(wifi_switch, LV_STATE_CHECKED);
@@ -570,6 +584,7 @@ static void switch_changed_cb(lv_event_t *e) {
 	}
 
 	wifi_set_enabled(on);
+	keep_on_follow_wifi(on);
 	refresh_status_label();
 	rebuild_list();
 	topbar_refresh_radios();
@@ -853,8 +868,6 @@ static lv_obj_t *make_rows(lv_obj_t *parent) {
 	return box;
 }
 
-static lv_obj_t *keep_on_switch;
-
 static void keep_on_changed_cb(lv_event_t *e) {
 	(void)e;
 	bool on = lv_obj_has_state(keep_on_switch, LV_STATE_CHECKED);
@@ -877,6 +890,8 @@ void wifisettings_init(gui_config_t *cfg) {
 	if (power_wifi_keep_on()) {
 		lv_obj_add_state(keep_on_switch, LV_STATE_CHECKED);
 	}
+	lv_obj_set_style_opa(keep_on_switch, LV_OPA_40, LV_STATE_DISABLED);
+	keep_on_follow_wifi(wifi_get_enabled());
 	lv_obj_t *keep_on_note = lv_label_create(container);
 	lv_label_set_long_mode(keep_on_note, LV_LABEL_LONG_WRAP);
 	lv_obj_set_width(keep_on_note, lv_pct(100));
