@@ -1679,6 +1679,10 @@ void power_init(const power_config_t *cfg, lv_display_t *disp) {
 	g_radio_park_after_ms = (uint32_t)park_secs * 1000u;
 
 	g_power_timer = lv_timer_create(power_timer_cb, POWER_TICK_MS, NULL);
+	// With the screen dark it only counts down to standby and shutdown: once a
+	// second is plenty, where four woke the player for it. The power key does
+	// not wait for it (power_notify_power_button posts straight away).
+	power_slow_in_standby(g_power_timer, 1000);
 
 	printf("power: initialized (max_brightness=%ld, on=%ld, screen_off=%s/%ums, mem=%s/%lus)\n", g_max_brightness,
 		   g_cfg.brightness, g_cfg.screen_off_enabled ? "on" : "off", g_cfg.screen_off_timeout_ms,

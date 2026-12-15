@@ -872,6 +872,9 @@ void gui_init(gui_config_t *cfg) {
 		perror("gui: eventfd");
 	}
 	post_timer = lv_timer_create(post_drain_cb, post_wake_fd >= 0 ? POST_TIMER_MS : POST_TIMER_FALLBACK_MS, NULL);
+	if (post_wake_fd >= 0) {
+		power_slow_in_standby(post_timer, 5000); // a safety net, not the path
+	}
 
 	// The other kind of notice: the one that stays until it is over.
 	modal_init(cfg);

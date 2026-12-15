@@ -188,6 +188,10 @@ static void park(const char *reason) {
 // The longest the main loop will ever sleep between passes of
 // lv_timer_handler(). See the loop itself for why this cap exists.
 #define MAIN_LOOP_MAX_SLEEP_MS 250
+// ...and with the screen dark, where nothing is drawn or read by a timer and
+// every event (keys, jack, playback) comes through the wake descriptor. Under
+// the watchdog's five seconds with room to spare.
+#define MAIN_LOOP_MAX_SLEEP_DARK_MS 2000
 
 
 static uint32_t custom_tick_get(void) {
@@ -730,7 +734,8 @@ int main(void) {
 #ifdef HOST_BUILD
 	lv_timer_create(host_shot_poll_cb, 200, NULL); // see host_shot_poll_cb
 #else
-	lv_timer_create(adb_shot_poll_cb, 250, NULL); // see adb_shot_poll_cb
+	// see adb_shot_poll_cb; there is nothing to capture with the screen dark
+	power_pause_in_standby(lv_timer_create(adb_shot_poll_cb, 250, NULL));
 #endif
 
 	// The media player bluez shows to the headphones. After gui_init, because
@@ -812,7 +817,7 @@ int main(void) {
 	// thirty-eight minutes: the panel frozen on whatever it last drew, touches
 	// unread (the input device is polled by a timer too), the clock stopped.
 	//
-	// A quarter of a second is the ceiling because that is the standby budget
+	// A quarter of a second is the ceiling with the screen on: the standby budget
 	// this player runs to: four wakeups a second with nothing to do.
 	//
 	// The wait is a poll() on the gui_post wake descriptor rather than a
@@ -834,8 +839,9 @@ int main(void) {
 		ui_heartbeat++;
 		uint32_t time_till_next = lv_timer_handler();
 		power_keep_animations_paused();
-		if (time_till_next > MAIN_LOOP_MAX_SLEEP_MS) {
-			time_till_next = MAIN_LOOP_MAX_SLEEP_MS; // also catches LV_NO_TIMER_READY
+		uint32_t cap = power_screen_is_on() ? MAIN_LOOP_MAX_SLEEP_MS : MAIN_LOOP_MAX_SLEEP_DARK_MS;
+		if (time_till_next > cap) {
+			time_till_next = cap; // also catches LV_NO_TIMER_READY
 		}
 
 		struct pollfd wake = {.fd = gui_post_wake_fd(), .events = POLLIN};

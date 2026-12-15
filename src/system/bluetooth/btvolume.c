@@ -18,6 +18,9 @@
 #define RETRY_MS 3000	 // between attempts to reach bluealsa on the bus
 #define TICK_MS 250		 // while waiting for the output to move over
 #define IDLE_WAIT_MS 600 // with nothing to bridge
+// With no headphones at all: every change of output signals the thread, so
+// this is only a safety net, not a poll.
+#define PARKED_WAIT_MS 10000
 
 #define BT_VOLUME_MAX 127
 #define PATH_MAX_LEN 160
@@ -316,6 +319,7 @@ static void *btvolume_worker(void *unused) {
 				conn = NULL;
 			}
 			state = BTV_IDLE;
+			wait_ms = PARKED_WAIT_MS;
 		} else if (!conn) {
 			if ((uint32_t)(now_ms() - last_try) >= RETRY_MS || last_try == 0) {
 				last_try = now_ms();

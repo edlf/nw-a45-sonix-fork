@@ -2527,7 +2527,11 @@ static snd_pcm_sframes_t pcm_write_recover(snd_pcm_t **pcm, const void *buf, snd
 				if (playback_reader_should_abort()) {
 					return -EINTR; // a command is pending: the main loop handles it
 				}
-				int r = bluetooth ? pcm_wait_bluetooth(*pcm, 100) : pcm_wait_or_wake(*pcm, 100);
+				// The card's wait returns at once on a command (playback_wake),
+				// so it need not time out to look for one: a slice longer than
+				// a period, where 100 ms woke the thread three times per period
+				// for nothing. Bluetooth's wait has no such wake-up.
+				int r = bluetooth ? pcm_wait_bluetooth(*pcm, 100) : pcm_wait_or_wake(*pcm, 1000);
 				if (r != 0) {
 					room = true; // ready (1) or error (<0): the writei will say which
 				}
@@ -4013,6 +4017,7 @@ int audio_play(const char *filepath) {
 	track_completed = false; // fresh playback; any prior completion is consumed
 	pthread_cond_signal(&audio_cond);
 	pthread_mutex_unlock(&audio_mutex);
+	playback_wake(); // out of a wait for room in the card's buffer
 	return 0;
 }
 
@@ -4044,6 +4049,7 @@ int audio_play_at(const char *filepath, double start_secs) {
 	progress_floor_secs = -1.0;
 	progress_total_secs = 0;
 	pthread_mutex_unlock(&audio_mutex);
+	playback_wake(); // out of a wait for room in the card's buffer
 
 	pthread_cond_signal(&audio_cond);
 	return 0;
@@ -4069,6 +4075,7 @@ int audio_play_paused(const char *filepath, double start_secs) {
 	progress_floor_secs = -1.0;
 	progress_total_secs = 0;
 	pthread_mutex_unlock(&audio_mutex);
+	playback_wake(); // out of a wait for room in the card's buffer
 
 	pthread_cond_signal(&audio_cond);
 	return 0;
@@ -4166,6 +4173,7 @@ bool audio_suspend_freeze(int timeout_ms) {
 	hold_flush_request = true;
 	pthread_cond_broadcast(&audio_cond);
 	pthread_mutex_unlock(&audio_mutex);
+	playback_wake();
 
 	// Wait for the real teardown: context dead, PCM closed, gapless empty.
 	bool clean = false;
