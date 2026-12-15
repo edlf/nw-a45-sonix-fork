@@ -27,6 +27,7 @@
 #include "src/system/bluetooth/bluetooth.h"
 #include "src/system/bluetooth/btreceiver.h"
 #include "src/system/core/config.h"
+#include "src/system/core/panel.h"
 #include "src/system/core/logging.h"
 #include "src/system/device/usb.h"
 #include "src/gui/shell/gui.h"
@@ -239,9 +240,27 @@ static void screen_power(bool on) {
 }
 
 // The unblank of a wake, off the interface thread: see power_screen_on().
+static volatile bool g_touch_hold; // HOLD on: touch stays off with the screen on
+
+// The touch controller's power: inhibiting its input device closes it, and
+// the kernel driver then switches its two supply rails off. Done whenever
+// touch is of no use -- the screen dark, or HOLD on -- and undone, which
+// takes the controller some 160 ms to come up, as the screen comes back.
+static void touch_power(bool on) {
+	const char *node = panel_touch_device(); // /dev/input/eventN
+	const char *name = node ? strrchr(node, '/') : NULL;
+	if (!name) {
+		return;
+	}
+	char path[96];
+	snprintf(path, sizeof(path), "/sys/class/input%s/device/inhibited", name);
+	write_long_to_file(path, on ? 0 : 1);
+}
+
 static void *screen_power_on_thread(void *unused) {
 	(void)unused;
 	screen_power(true);
+	touch_power(!g_touch_hold);
 	return NULL;
 }
 
@@ -256,8 +275,6 @@ static void *screen_power_on_thread(void *unused) {
 // Bluetooth's, for one), which the wake would then turn straight off. lv_indev_wait_release() drops that press up to its
 // release; with no finger down it clears on the first read and the next tap
 // goes through as usual.
-static volatile bool g_touch_hold; // HOLD on: touch stays off with the screen on
-
 static void set_indevs_enabled(bool enable) {
 	lv_indev_t *indev = lv_indev_get_next(NULL);
 	while (indev) {
@@ -1229,6 +1246,7 @@ void power_screen_off(void) {
 	g_mem_active_ms = g_screen_off_at;
 
 	set_indevs_enabled(false); // no touch events into LVGL while the panel is down
+	touch_power(false);
 	fade_to(BRIGHTNESS_MIN);   // smooth dim down
 	backlight_off();		   // and out, before the controller stops
 	screen_power(false);
@@ -1353,6 +1371,7 @@ void power_screen_on(void) {
 	bool unblank_threaded = pthread_create(&unblank, NULL, screen_power_on_thread, NULL) == 0;
 	if (!unblank_threaded) {
 		screen_power(true);
+		touch_power(!g_touch_hold);
 	}
 
 	set_indevs_enabled(!g_touch_hold);
@@ -1589,6 +1608,7 @@ static void touch_hold_now(void *unused) {
 	(void)unused;
 	if (g_screen_on) {
 		set_indevs_enabled(!g_touch_hold);
+		touch_power(!g_touch_hold);
 	}
 }
 
@@ -1609,6 +1629,7 @@ void power_get_config(power_config_t *out) {
 void power_init(const power_config_t *cfg, lv_display_t *disp) {
 	g_cfg = *cfg;
 	spare_cpu_set(true); // a player that died with the screen dark left it off
+	touch_power(true);	 // and touch inhibited
 	g_disp = disp;
 	g_refr_timer = disp ? lv_display_get_refr_timer(disp) : NULL;
 	g_screen_on = true;
