@@ -4,6 +4,7 @@
 #include "artprovider.h"
 #include "librarymodel.h"
 
+#include <QDateTime>
 #include <QFileInfo>
 #include <QRandomGenerator>
 #include <QUrl>
@@ -12,10 +13,12 @@
 
 extern "C" {
 #include "src/system/audio/audio.h"
+#include "src/system/audio/waveform.h"
 #include "src/system/audio/usbdac.h"
 #include "src/system/bluetooth/btreceiver.h"
 #include "src/system/core/config.h"
 #include "src/system/core/ui.h"
+#include "src/system/device/power.h"
 #include "src/system/library/library.h"
 #include "src/system/library/metadata.h"
 #include "src/system/playback/device_state.h"
@@ -52,13 +55,19 @@ Player::Player()
 		bool expired = false;
 		for (int i = 0; i < SLEEPTIMER_COUNT; i++)
 			expired = sleeptimer_expired((sleeptimer_kind_t)i) || expired;
+		// A pause and not a stop: the point of falling asleep to something is
+		// finding it where it was in the morning.
 		if (expired && audio_get_status() == AUDIO_STATUS_PLAYING) {
 			audio_pause();
 			applyStatus(AUDIO_STATUS_PAUSED);
 		}
+		updateSleep();
 	});
 	connect(App::instance(), &App::renderingChanged, this, [this] {
 		m_sleepTimer.setInterval(App::instance()->rendering() ? 1000 : 5000);
+		// The worker keeps going in the dark (it is the best time for it);
+		// this only nudges it on the way back.
+		waveform_set_screen_on(App::instance()->rendering());
 		poll();
 	});
 }
@@ -66,6 +75,9 @@ Player::Player()
 void Player::start()
 {
 	m_mode = playlist_get_mode();
+	const int saved = (int)config_get_int("screen", "player_layout_alt", 0);
+	m_layout = saved == 1 || saved == 2 ? saved : 0;
+	m_coverAccent = config_get_bool("screen", "cover_accent", false);
 	audio_set_completion_hook(&Player::trackEndHook);
 	m_poll.start(POLL_IDLE_MS);
 	refreshTrack();
@@ -110,7 +122,16 @@ void Player::poll()
 	if (st.progress_total_secs > 0)
 		m_duration = st.progress_total_secs;
 	m_position = st.progress_current_secs;
+	m_positionTime = (double)QDateTime::currentMSecsSinceEpoch();
 	emit positionChanged();
+	updateWave();
+	updateSleep();
+	// The library's shuffle and play-in-order actions set the mode directly.
+	const int mode = playlist_get_mode();
+	if (mode != m_mode) {
+		m_mode = mode;
+		emit modeChanged();
+	}
 
 	if (st.status == AUDIO_STATUS_PLAYING)
 		device_state_read_ahead(st.progress_current_secs, st.progress_total_secs);
@@ -160,8 +181,10 @@ void Player::refreshTrack()
 	m_album = QString::fromUtf8(st.metadata.album);
 	m_duration = st.progress_total_secs;
 	m_position = st.progress_current_secs;
+	m_positionTime = (double)QDateTime::currentMSecsSinceEpoch();
 	m_queueIndex = playlist_current_index();
 	m_queueCount = playlist_count();
+	m_queueEntry = m_queueIndex >= 0 ? (int)playlist_current_entry() : -1;
 	m_artRev++;
 	const bool fav = !m_path.isEmpty() && library_fav_contains(st.current_file);
 	if (fav != m_favourite) {
@@ -179,6 +202,23 @@ void Player::updateFormat()
 	device_state_t st;
 	device_state_get(&st);
 	QString f;
+	// The mark beside the format in Studio: the same question asked of the
+	// stream rather than of the library, so a track still arriving is
+	// answered too. CD is 16 bit at 44.1 kHz or below, as in the library's
+	// lists (library_track_quality); 48 kHz and up, or more bits, is Hi-Res.
+	QString mark;
+	if (st.current_file[0]) {
+		int rate = 0, channels = 0;
+		audio_get_stream_info(&rate, &channels);
+		if (audio_get_dsd_multiple() > 0)
+			mark = QStringLiteral("dsd-quality");
+		else if (audio_stream_is_lossy())
+			mark = QStringLiteral("lossy-quality");
+		else if (rate > 44100 || audio_get_stream_bits() > 16)
+			mark = QStringLiteral("hifi-quality");
+		else if (rate > 0)
+			mark = QStringLiteral("cd-quality");
+	}
 	if (st.stream_sample_rate > 0 && st.current_file[0]) {
 		const QString kind = QFileInfo(QString::fromUtf8(st.current_file)).suffix().toUpper();
 		const int dsd = audio_get_dsd_multiple();
@@ -198,8 +238,9 @@ void Player::updateFormat()
 			f = QStringLiteral("%1/%2 %3").arg(bits > 0 ? bits : 16).arg(st.stream_sample_rate / 1000.0).arg(name);
 		}
 	}
-	if (f != m_format) {
+	if (f != m_format || mark != m_qualityIcon) {
 		m_format = f;
+		m_qualityIcon = mark;
 		emit formatChanged();
 	}
 }
@@ -258,6 +299,7 @@ void Player::seek(double seconds)
 {
 	device_state_seek(seconds);
 	m_position = seconds;
+	m_positionTime = (double)QDateTime::currentMSecsSinceEpoch();
 	emit positionChanged();
 }
 
@@ -289,6 +331,164 @@ void Player::playFrom(LibraryModel *model, int row)
 		refreshTrack();
 		poll();
 	}
+}
+
+int Player::rowForName(LibraryModel *model, const QString &name) const
+{
+	if (!model || name.isEmpty())
+		return -1;
+	library_index_t *ix = model->cloneIndex();
+	if (!ix)
+		return -1;
+	const int row = library_index_find_name(ix, name.toUtf8().constData());
+	library_index_close(ix);
+	return row;
+}
+
+void Player::holdScreenForView(bool hold)
+{
+	power_hold_screen_for_view(hold);
+}
+
+bool Player::receiverActive() const
+{
+	return btreceiver_is_active();
+}
+
+void Player::setLayout(int layout)
+{
+	if (layout < 0 || layout > 2 || layout == m_layout)
+		return;
+	m_layout = layout;
+	config_set_int("screen", "player_layout_alt", layout);
+	config_save();
+	emit layoutChanged();
+}
+
+void Player::setCoverAccent(bool on)
+{
+	if (on == m_coverAccent)
+		return;
+	m_coverAccent = on;
+	config_set_bool("screen", "cover_accent", on);
+	config_save();
+	emit layoutChanged();
+}
+
+bool Player::trackArtist() const
+{
+	return metadata_track_artist();
+}
+
+// Only the artist line again: nothing else on the page has changed, and a
+// whole refresh would ask for the cover and the lyrics all over again.
+void Player::setTrackArtist(bool on)
+{
+	if (on == metadata_track_artist())
+		return;
+	metadata_set_track_artist(on);
+	device_state_t st;
+	device_state_get(&st);
+	if (st.current_file[0]) {
+		m_artist = QString::fromUtf8(metadata_shown_artist(&st.metadata));
+		emit trackChanged();
+	}
+	emit trackArtistChanged();
+}
+
+void Player::setWaveActive(bool on)
+{
+	if (on == m_waveActive)
+		return;
+	m_waveActive = on;
+	updateWave();
+}
+
+// Asked on every poll while the page shows the shape: the worker hands the
+// columns out as it finishes them, and the ones already shown are scaled
+// again whenever a louder one arrives.
+void Player::updateWave()
+{
+	if (!m_waveActive || m_path.isEmpty()) {
+		if (m_waveReady != 0 || !m_wavePath.isEmpty()) {
+			m_waveReady = 0;
+			m_wavePath.clear();
+			emit waveChanged();
+		}
+		return;
+	}
+	uint8_t bars[WAVEFORM_BARS];
+	const int ready = waveform_get(m_path.toUtf8().constData(), bars);
+	QList<int> wave;
+	wave.reserve(WAVEFORM_BARS);
+	for (int i = 0; i < WAVEFORM_BARS; i++)
+		wave.append(i < ready ? bars[i] : 0);
+	if (ready == m_waveReady && wave == m_wave && m_wavePath == m_path)
+		return;
+	m_wave = wave;
+	m_waveReady = ready;
+	m_wavePath = m_path;
+	emit waveChanged();
+}
+
+bool Player::sleepEnabled() const
+{
+	return sleeptimer_enabled(SLEEPTIMER_MUSIC);
+}
+
+void Player::setSleepEnabled(bool on)
+{
+	if (on == sleeptimer_enabled(SLEEPTIMER_MUSIC))
+		return;
+	sleeptimer_set_enabled(SLEEPTIMER_MUSIC, on);
+	// Counts from now if music is playing: the timer is told what plays at
+	// every change of state, and this is one.
+	applyStatus(m_status);
+	emit sleepChanged();
+	updateSleep();
+}
+
+int Player::sleepMinutes() const
+{
+	return sleeptimer_minutes(SLEEPTIMER_MUSIC);
+}
+
+void Player::setSleepMinutes(int minutes)
+{
+	if (minutes == sleeptimer_minutes(SLEEPTIMER_MUSIC))
+		return;
+	sleeptimer_set_minutes(SLEEPTIMER_MUSIC, minutes);
+	applyStatus(m_status);
+	emit sleepChanged();
+	updateSleep();
+}
+
+bool Player::sleepRunning() const
+{
+	return m_sleepRunning;
+}
+
+int Player::sleepRemaining() const
+{
+	return m_sleepRemaining;
+}
+
+// Asked on every poll: the same timer is also set from the library's
+// Playback settings and the control centre, straight through sleeptimer.h.
+void Player::updateSleep()
+{
+	const bool running = sleeptimer_running(SLEEPTIMER_MUSIC);
+	const int left = running ? sleeptimer_remaining(SLEEPTIMER_MUSIC) : 0;
+	const bool enabled = sleeptimer_enabled(SLEEPTIMER_MUSIC);
+	const int minutes = sleeptimer_minutes(SLEEPTIMER_MUSIC);
+	if (running == m_sleepRunning && left == m_sleepRemaining && enabled == m_sleepEnabledSeen &&
+	    minutes == m_sleepMinutesSeen)
+		return;
+	m_sleepRunning = running;
+	m_sleepRemaining = left;
+	m_sleepEnabledSeen = enabled;
+	m_sleepMinutesSeen = minutes;
+	emit sleepChanged();
 }
 
 void Player::playFile(const QString &path)

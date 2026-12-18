@@ -1,5 +1,6 @@
 #include "settings.h"
 
+#include "keyboard.h"
 #include "services.h"
 
 #include <QVariantMap>
@@ -276,6 +277,10 @@ QVariantList Settings::languages() const
 bool Settings::setLanguage(const QString &name)
 {
 	const bool ok = lang_set(name.toUtf8().constData());
+	// While no layout has been chosen, the keyboard's alphabets follow the
+	// interface language.
+	if (ok)
+		KeyboardLayouts::instance()->languageChanged();
 	emit changed();
 	return ok;
 }

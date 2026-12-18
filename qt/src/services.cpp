@@ -6,6 +6,7 @@
 
 #include "app.h"
 #include "player.h"
+#include "sound.h"
 
 #include <QTimer>
 
@@ -134,15 +135,8 @@ void applyPowerSettings()
 
 void services_apply_audio()
 {
-	audio_set_bit_perfect(config_get_int("audio", "bit_perfect", 0) != 0);
-	int fade = (int)config_get_int("audio", "fade_seconds", 3);
-	fade = fade < 1 ? 1 : fade > 10 ? 10 : fade;
-	audio_set_fade(config_get_bool("audio", "fade", false), fade);
-	const int gain = alsa_gain_mode_find(config_get("audio", "gain_mode", "A40"));
-	if (gain >= 0)
-		alsa_set_gain_mode(gain, false);
-	daceq_init();
-	daceq_apply();
+	// Bit-perfect and its hold, the fade, the gain mode, the DAC EQ.
+	Sound::applyAtBoot();
 
 	int step = (int)config_get_int("other", "volume_step", VOLUME_STEP_MIN);
 	step = step < VOLUME_STEP_MIN ? VOLUME_STEP_MIN : step > VOLUME_STEP_MAX ? VOLUME_STEP_MAX : step;

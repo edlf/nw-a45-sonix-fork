@@ -11,23 +11,40 @@ ApplicationWindow {
     visible: true
     title: "Sonix"
 
-    Material.theme: Material.Dark
-    Material.accent: Material.Teal
-    Material.primary: "#1c1c22"
-    Material.background: "#101014"
+    // The user's choices (Settings > Appearance).
+    Material.theme: Appearance.dark ? Material.Dark : Material.Light
+    Material.accent: Appearance.accent
+    Material.primary: Appearance.bar
+    Material.background: Appearance.background
+    Material.foreground: Appearance.foreground
 
     header: TopBar {
         canGoBack: stack.depth > 1
         title: stack.currentItem && stack.currentItem.title !== undefined ? stack.currentItem.title : ""
-        onBack: stack.pop()
+        onBack: window.back()
     }
 
     footer: MiniPlayer {
-        visible: Player.hasTrack && !(stack.currentItem && stack.currentItem.isNowPlaying === true)
+        visible: Player.hasTrack && !Player.receiverActive
+                 && !(stack.currentItem && stack.currentItem.isNowPlaying === true)
         onOpen: window.openNowPlaying()
     }
 
+    // Back, from the top bar or the edge swipe: a page with backGuard() may
+    // hold it (to ask first, as the USB DAC and Bluetooth receiver pages do);
+    // it returns true when it has taken care of leaving.
+    function back() {
+        var p = stack.currentItem
+        if (p && typeof p.backGuard === "function" && p.backGuard())
+            return
+        if (stack.depth > 1)
+            stack.pop()
+    }
+
     function openNowPlaying() {
+        // The Bluetooth receiver owns the sound: there is no player to show.
+        if (Player.receiverActive)
+            return
         if (stack.currentItem && stack.currentItem.isNowPlaying === true)
             return
         stack.push(Qt.resolvedUrl("NowPlayingPage.qml"))

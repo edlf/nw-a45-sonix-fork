@@ -4,25 +4,17 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
-// Settings: screen, music, power and system, with Qt's own controls.
+// Settings: in groups, like Music -- how it looks, how it is driven, the
+// device. Every row opens a page of its own.
 Page {
     id: page
     title: Look.t("settings")
     background: null
 
-    component Section: Label {
-        Layout.fillWidth: true
-        Layout.topMargin: 18
-        Layout.leftMargin: Look.pad
-        font.pixelSize: 14
-        font.bold: true
-        color: Material.accent
-    }
-
-    component Toggle: SwitchDelegate {
-        Layout.fillWidth: true
-        font.pixelSize: 17
-    }
+    // "Language" in the language now in use, then the English word: somebody
+    // who has just set a language they cannot read must find the way back.
+    readonly property string languageTitle: Look.t("language") === "Language"
+            ? "Language" : Look.t("language") + "/Language"
 
     Flickable {
         anchors.fill: parent
@@ -34,133 +26,53 @@ Page {
             width: parent.width
             spacing: 2
 
-            Section { text: Look.t("settings_screen") }
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: Look.pad
-                Layout.rightMargin: Look.pad
-                visible: Config.maxBrightness > 0
-                Image { source: Look.icon("sun"); sourceSize: Qt.size(22, 22) }
-                Slider {
-                    id: brightness
-                    Layout.fillWidth: true
-                    from: 1
-                    to: Math.max(1, Config.maxBrightness)
-                    stepSize: 1
-                    value: Config.brightness
-                    onMoved: Config.brightness = value
-                    onPressedChanged: if (!pressed) Config.setInt("screen", "brightness", value)
-                }
-                Label { text: Math.round(brightness.value * 100 / brightness.to) + "%" }
+            SettingsSection { text: Look.t("settings_section_personal") }
+            SettingsLink {
+                text: Look.t("appearance")
+                onClicked: window.open("AppearancePage.qml")
             }
-            ChoiceRow {
-                text: Look.t("power_screen_off")
-                choices: Config.screenOffChoices.map(c => ({ label: Look.t(c.label) }))
-                current: Config.screenOff
-                onPicked: (i) => Config.screenOff = i
+            SettingsLink {
+                text: Look.t("settings_screen")
+                onClicked: window.open("SettingsScreenPage.qml")
+            }
+            SettingsLink {
+                text: page.languageTitle
+                onClicked: window.open("LanguagePage.qml")
             }
 
-            Section { text: Look.t("music") }
-            Toggle {
-                text: Look.t("musicsettings_gapless_playback")
-                checked: Config.gapless
-                onToggled: Config.gapless = checked
+            SettingsSection { text: Look.t("settings_section_controls") }
+            SettingsLink {
+                text: Look.t("settings_keys")
+                onClicked: window.open("SettingsKeysPage.qml")
             }
-            Toggle {
-                text: Look.t("musicsettings_remember_track")
-                checked: Config.getInt("player", "remember_track", 0) !== 0
-                onToggled: Config.setInt("player", "remember_track", checked ? 1 : 0)
+            SettingsLink {
+                text: Look.t("control_centre")
+                onClicked: window.open("QuickPanelSettingsPage.qml")
             }
-            Toggle {
-                text: Look.t("musicsettings_nowplaying_at_boot")
-                checked: Config.getBool("music", "nowplaying_at_boot", false)
-                onToggled: Config.setBool("music", "nowplaying_at_boot", checked)
-            }
-            Toggle {
-                text: Look.t("musicsettings_remember_volume")
-                checked: Config.getInt("player", "remember_volume", 0) !== 0
-                onToggled: Config.setInt("player", "remember_volume", checked ? 1 : 0)
-            }
-            Toggle {
-                text: Look.t("musicsettings_continuous_shuffle")
-                checked: Config.getBool("player", "endless_shuffle", false)
-                onToggled: Config.setBool("player", "endless_shuffle", checked)
-            }
-            Toggle {
-                text: Look.t("musicsettings_do_not_ignore_articles")
-                checked: !Config.skipArticles
-                onToggled: Config.skipArticles = !checked
+            SettingsLink {
+                text: Look.t("settings_keyboard")
+                onClicked: window.open("SettingsKeyboardPage.qml")
             }
 
-            Section { text: Look.t("power") }
-            Toggle {
-                text: Look.t("power_auto_power_off")
-                checked: Config.autoOff
-                onToggled: Config.autoOff = checked
+            SettingsSection { text: Look.t("settings_section_device") }
+            SettingsLink {
+                text: Look.t("date_and_time")
+                onClicked: window.open("TimePage.qml")
             }
-            ChoiceRow {
-                visible: Config.autoOff
-                choices: Config.autoOffChoices.map(c => ({ label: Look.t(c.label) }))
-                current: Config.autoOffTime
-                onPicked: (i) => Config.autoOffTime = i
+            SettingsLink {
+                text: Look.t("power")
+                onClicked: window.open("PowerSettingsPage.qml")
             }
-            Toggle {
-                text: Look.t("power_standby_mem")
-                checked: Config.standby
-                onToggled: Config.standby = checked
+            SettingsLink {
+                text: Look.t("system")
+                onClicked: window.open("SystemPage.qml")
             }
-            ChoiceRow {
-                visible: Config.standby
-                choices: Config.standbyChoices.map(c => ({ label: Look.t(c.label) }))
-                current: Config.standbyTime
-                onPicked: (i) => Config.standbyTime = i
-            }
-            RowLayout {
-                visible: Config.chargeLimitSupported
-                Layout.fillWidth: true
-                Layout.leftMargin: Look.pad
-                Layout.rightMargin: Look.pad
-                Label { text: Look.t("power_charge_limit"); font.pixelSize: 17; Layout.fillWidth: true }
-                Label { text: (80 + charge.value * 5) + "%" }
-            }
-            Slider {
-                id: charge
-                visible: Config.chargeLimitSupported
-                Layout.fillWidth: true
-                Layout.leftMargin: Look.pad
-                Layout.rightMargin: Look.pad
-                from: 0; to: 4; stepSize: 1; snapMode: Slider.SnapAlways
-                value: Config.chargeLimit
-                onMoved: Config.chargeLimit = value
-            }
-            Toggle {
-                text: Look.t("power_lock_keys_screen_off")
-                checked: Config.keyLock
-                onToggled: Config.keyLock = checked
-            }
-
-            Section { text: Look.t("system") }
-            ChoiceRow {
-                text: Look.t("language")
-                choices: Config.languages
-                current: Config.languages.findIndex(l => l.name === Config.language)
-                onPicked: (i) => Config.setLanguage(Config.languages[i].name)
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: Look.pad
-                Layout.rightMargin: Look.pad
-                Label { text: Look.t("settings_volume_steps"); font.pixelSize: 17; Layout.fillWidth: true }
-                SpinBox {
-                    from: 1; to: 5
-                    value: Config.volumeStep
-                    onValueModified: Config.volumeStep = value
-                }
-            }
-            Toggle {
-                text: Look.t("devoptions_enable_screenshots")
-                checked: Config.screenshots
-                onToggled: Config.screenshots = checked
+            // Hidden until the build number in System > About is tapped five
+            // times.
+            SettingsLink {
+                visible: SystemInfo.devOptionsUnlocked
+                text: Look.t("developer_options")
+                onClicked: window.open("DevOptionsPage.qml")
             }
         }
     }

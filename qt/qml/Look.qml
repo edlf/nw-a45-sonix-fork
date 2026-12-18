@@ -10,7 +10,7 @@ QtObject {
     readonly property int artSize: 48
     readonly property int pad: 16
     readonly property int barHeight: 44
-    readonly property color dim: "#9a9aa4"
+    readonly property color dim: Appearance.dim
     readonly property color warn: "#e03c32"
     // Above this the volume reads red: the DAC is loud there.
     readonly property int volumeWarn: 55
