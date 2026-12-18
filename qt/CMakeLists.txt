@@ -69,10 +69,16 @@ qt_add_qml_module(sonix-qt
 )
 
 # The icons (Lucide, monochrome): Qt Quick Controls tint them with icon.color.
-file(GLOB ICON_FILES CONFIGURE_DEPENDS ${TOP}/assets/icons/*.svg)
+# SONIX_ASSETS: the checkout's assets folder, for a build from a copy that
+# leaves it out (Buildroot's sonix-player passes the checkout's own).
+set(SONIX_ASSETS ${TOP}/assets CACHE PATH "The assets folder (icons, resource tree)")
+file(GLOB ICON_FILES CONFIGURE_DEPENDS ${SONIX_ASSETS}/icons/*.svg)
+if(NOT ICON_FILES)
+    message(FATAL_ERROR "No icons in ${SONIX_ASSETS}/icons: set SONIX_ASSETS to the checkout's assets folder")
+endif()
 qt_add_resources(sonix-qt icons
     PREFIX /icons
-    BASE ${TOP}/assets/icons
+    BASE ${SONIX_ASSETS}/icons
     FILES ${ICON_FILES}
 )
 
@@ -82,7 +88,7 @@ target_link_libraries(sonix-qt PRIVATE sonixbackend
 # usr/resource/sonix (src/system/core/respath.h).
 if(SONIX_HOST)
     file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/usr/resource)
-    file(CREATE_LINK ${TOP}/assets/sonix ${CMAKE_BINARY_DIR}/usr/resource/sonix SYMBOLIC)
+    file(CREATE_LINK ${SONIX_ASSETS}/sonix ${CMAKE_BINARY_DIR}/usr/resource/sonix SYMBOLIC)
 endif()
 
 install(TARGETS sonix-qt RUNTIME DESTINATION bin)
