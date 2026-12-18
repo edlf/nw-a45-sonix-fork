@@ -4,9 +4,7 @@
 
 #include "power.h"
 
-// LVGL 9.2 made lv_timer_t opaque. There is a lv_timer_set_period() but no
-// getter, and both places here have to read the period before changing it.
-#include "lvgl/src/misc/lv_timer_private.h"
+#include "src/system/core/ui.h"
 
 #include "src/system/audio/usbdac.h"
 #include "src/system/audio/waveform.h"
@@ -30,7 +28,6 @@
 #include "src/system/core/panel.h"
 #include "src/system/core/logging.h"
 #include "src/system/device/usb.h"
-#include "src/gui/shell/gui.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -49,10 +46,10 @@
 
 // How long ago a marker was stamped, from the tick the caller is working with.
 //
-// A mark can be a fraction ahead of `now`: the tick reads lv_tick_get() once at
+// A mark can be a fraction ahead of `now`: the tick reads ui_ticks_ms() once at
 // the top and carries that value through, while power_screen_off() -- called
 // from inside the very same tick -- stamps its markers with a fresh
-// lv_tick_get(). A plain unsigned `now - mark` would then read as forty-nine
+// ui_ticks_ms(). A plain unsigned `now - mark` would then read as forty-nine
 // days rather than as minus one, so the difference is taken signed and clamped
 // at zero.
 static uint32_t since(uint32_t mark, uint32_t now) {
@@ -93,14 +90,11 @@ static uint32_t since(uint32_t mark, uint32_t now) {
 #define WAKE_FADE_STEPS 4
 #define WAKE_FADE_STEP_DELAY_US 8000
 
-// --- Module state (owned by the LVGL/main thread unless noted) ---
+// --- Module state (owned by the interface thread unless noted) ---
 static power_config_t g_cfg;
-static lv_display_t *g_disp;
-static lv_timer_t *g_refr_timer; // display refresh timer, paused while screen is off
 static long g_max_brightness = -1;
-static lv_timer_t *g_power_timer;
 static bool g_screen_on = true;
-static uint32_t g_screen_off_at; // lv_tick when the panel last went dark
+static uint32_t g_screen_off_at; // ui_ticks_ms() when the panel last went dark
 
 // The standby countdown: the idle wait before a suspend attempt. It restarts at
 // every activity -- something playing, a key, the cable going in or out --
@@ -264,29 +258,20 @@ static void *screen_power_on_thread(void *unused) {
 	return NULL;
 }
 
-// Enable/disable every LVGL input device (i.e. the touchscreen). Physical
+// Enable/disable touch input in the interface. Physical
 // buttons live in their own threads and are unaffected, so volume/power keys
 // keep working while the screen is off -- only stray touches are ignored.
 //
 // On the way back, a finger already on the panel is not a tap on the page:
-// LVGL would see it as a fresh press and click whatever lies under it on
+// The interface would see it as a fresh press and click whatever lies under it on
 // release. The position it reports is not to be trusted either: the last touch
 // before the blank is often the switch that was just turned on (Wi-Fi's or
-// Bluetooth's, for one), which the wake would then turn straight off. lv_indev_wait_release() drops that press up to its
+// Bluetooth's, for one), which the wake would then turn straight off. the interface drops that press up to its
 // release; with no finger down it clears on the first read and the next tap
 // goes through as usual.
-static void set_indevs_enabled(bool enable) {
-	lv_indev_t *indev = lv_indev_get_next(NULL);
-	while (indev) {
-		lv_indev_enable(indev, enable);
-		if (enable && lv_indev_get_type(indev) == LV_INDEV_TYPE_POINTER) {
-			lv_indev_wait_release(indev);
-		}
-		indev = lv_indev_get_next(indev);
-	}
-}
+static void set_indevs_enabled(bool enable) { ui_input_enable(enable); }
 
-// CLOCK_BOOTTIME, which -- unlike lv_tick_get()'s CLOCK_MONOTONIC -- keeps
+// CLOCK_BOOTTIME, which -- unlike ui_ticks_ms()'s CLOCK_MONOTONIC -- keeps
 // counting while the SoC is suspended. Everything measured in wall-clock
 // terms (the automatic shutdown) has to use this one, or a device that spends
 // the night suspended would come back thinking no time had passed.
@@ -301,9 +286,9 @@ static uint32_t boottime_ms(void) {
 	return (uint32_t)(ts.tv_sec * 1000) + (uint32_t)(ts.tv_nsec / 1000000);
 }
 
-// current idle time in ms considering both touch (LVGL) and physical buttons
+// current idle time in ms considering both touch and physical buttons
 static uint32_t input_idle_ms(uint32_t now) {
-	uint32_t touch_idle = lv_display_get_inactive_time(g_disp);
+	uint32_t touch_idle = ui_inactive_ms();
 
 	pthread_mutex_lock(&g_lock);
 	uint32_t btn_idle = now - g_last_button_activity_ms;
@@ -699,7 +684,7 @@ static void log_suspend_stats(void) {
 	printf("power: mem: suspend_stats not readable (debugfs not mounted?)\n");
 }
 
-static void mem_defer_after_radio_change(void) { g_mem_last_attempt_ms = lv_tick_get(); }
+static void mem_defer_after_radio_change(void) { g_mem_last_attempt_ms = ui_ticks_ms(); }
 
 // One log line per skipped suspend, but only one per reason: on a 250 ms tick
 // the same reason would otherwise be logged four times a second for hours.
@@ -709,7 +694,7 @@ static void mem_skip(const char *why) {
 		printf("power: mem deferred: %s\n", why);
 	}
 	// Stamping the attempt means the next try is 30 s away, not immediate.
-	g_mem_last_attempt_ms = lv_tick_get();
+	g_mem_last_attempt_ms = ui_ticks_ms();
 }
 
 // ---------------------------------------------------------------------------
@@ -888,7 +873,7 @@ static void suspend_to_ram(void) {
 	const char *path = g_cfg.power_state_path;
 
 	printf("power: mem: starting the sequence (screen off for %u s)\n",
-		   (unsigned)((lv_tick_get() - g_screen_off_at) / 1000));
+		   (unsigned)((ui_ticks_ms() - g_screen_off_at) / 1000));
 
 	// 1. The freeze: a real stop, waited on until the track context is gone --
 	//    play_file() returned, decoder and FILE* closed, gapless empty, PCM
@@ -1025,9 +1010,9 @@ static void suspend_to_ram(void) {
 	// would push the shutdown out by a whole period on every suspend. That
 	// shutdown counts on CLOCK_BOOTTIME, which counted the sleep; a real user
 	// wake stamps the marker through power_screen_on().
-	g_mem_active_ms = lv_tick_get();
-	g_screen_off_at = lv_tick_get();
-	g_mem_last_attempt_ms = lv_tick_get();
+	g_mem_active_ms = ui_ticks_ms();
+	g_screen_off_at = ui_ticks_ms();
+	g_mem_last_attempt_ms = ui_ticks_ms();
 	g_mem_skip_logged[0] = '\0';
 	// After a look at the battery, back to sleep sooner: only the readings were
 	// waited for.
@@ -1130,114 +1115,12 @@ static void suspend_if_idle(uint32_t now, bool playing) {
 // ---------------------------------------------------------------------------
 // What still runs with the panel dark
 //
-// Pausing the refresh timer and the animation timer at the blank is not enough
-// on its own. These keep firing otherwise, and each firing wakes the CPU:
-//
-//   - LVGL's input-read timer, every 30 ms. lv_indev_enable(false) makes the
-//     callback return immediately, but the timer still fires, and every firing
-//     is a full pass of lv_timer_handler() and a return trip through the main
-//     loop. Thirty-three wake-ups a second to decide there is nothing to read.
-//   - the status bar's clock, radio and battery timers, painting a bar nobody
-//     can see;
-//   - the player page's progress timer, moving a slider nobody can see;
-//   - the screensaver's own clock, redrawing a screensaver that is already in
-//     the framebuffer and is not being scanned out.
-//
-// None of them has any effect while the panel is off, because nothing is
-// presented. So they are all paused at the blank and started again at the
-// wake, where each is also made ready so it runs once immediately rather than
-// showing a stale value for a whole period.
-//
-// A page registers its timer here once and then forgets about it; power.c
-// never looks at what the timer does.
+// Nothing that only paints: the interface stops drawing and stops the timers
+// that feed what it draws (the clock, the battery, the progress bar) when told
+// ui_rendering_pause(true), and brings them back, each run once at once, on
+// ui_rendering_pause(false). This tick slows to once a second meanwhile
+// (power_tick()).
 // ---------------------------------------------------------------------------
-#define STANDBY_TIMERS_MAX 16
-static lv_timer_t *g_standby_timers[STANDBY_TIMERS_MAX];
-// 0 = paused outright while the panel is dark. Anything else = kept running,
-// at that period instead of its own. A timer that only paints can be stopped;
-// one that also carries state the device needs in standby -- the battery poll
-// drives the status LED, and the LED has to go out on its own after twenty
-// seconds and turn red on a charger -- must merely be slowed down.
-static uint32_t g_standby_timer_slow_ms[STANDBY_TIMERS_MAX];
-static uint32_t g_standby_timer_normal_ms[STANDBY_TIMERS_MAX];
-// Whether each one was actually running when the panel went dark. A registered
-// timer is not necessarily live -- the screensaver's clock only runs while the
-// screensaver is up -- and resuming one that was deliberately stopped would
-// quietly start it painting a hidden page for ever.
-static bool g_standby_timer_was_running[STANDBY_TIMERS_MAX];
-static int g_standby_timer_count;
-
-static void standby_register(lv_timer_t *timer, uint32_t slow_ms) {
-	if (!timer) {
-		return;
-	}
-	for (int i = 0; i < g_standby_timer_count; i++) {
-		if (g_standby_timers[i] == timer) {
-			g_standby_timer_slow_ms[i] = slow_ms; // last word wins
-			return;
-		}
-	}
-	if (g_standby_timer_count >= STANDBY_TIMERS_MAX) {
-		fprintf(stderr, "power: no room to register another standby timer\n");
-		return;
-	}
-	g_standby_timers[g_standby_timer_count] = timer;
-	g_standby_timer_slow_ms[g_standby_timer_count] = slow_ms;
-	g_standby_timer_count++;
-}
-
-void power_pause_in_standby(lv_timer_t *timer) { standby_register(timer, 0); }
-
-void power_slow_in_standby(lv_timer_t *timer, uint32_t standby_period_ms) {
-	standby_register(timer, standby_period_ms ? standby_period_ms : 1);
-}
-
-// LVGL's input-read timers, one per input device.
-static void indev_timers_set_paused(bool paused) {
-	lv_indev_t *indev = lv_indev_get_next(NULL);
-	while (indev) {
-		lv_timer_t *t = lv_indev_get_read_timer(indev);
-		if (t) {
-			if (paused) {
-				lv_timer_pause(t);
-			} else {
-				lv_timer_resume(t);
-			}
-		}
-		indev = lv_indev_get_next(indev);
-	}
-}
-
-static void standby_timers_set_paused(bool paused) {
-	for (int i = 0; i < g_standby_timer_count; i++) {
-		lv_timer_t *t = g_standby_timers[i];
-		if (!t) {
-			continue;
-		}
-
-		if (g_standby_timer_slow_ms[i] != 0) {
-			// Slowed, not stopped.
-			if (paused) {
-				g_standby_timer_normal_ms[i] = t->period; // opaque type, reached via lv_timer_private.h
-				lv_timer_set_period(t, g_standby_timer_slow_ms[i]);
-			} else if (g_standby_timer_normal_ms[i]) {
-				lv_timer_set_period(t, g_standby_timer_normal_ms[i]);
-				lv_timer_ready(t); // catch up at once on the way back
-			}
-			continue;
-		}
-
-		if (paused) {
-			g_standby_timer_was_running[i] = !lv_timer_get_paused(t);
-			if (g_standby_timer_was_running[i]) {
-				lv_timer_pause(t);
-			}
-		} else if (g_standby_timer_was_running[i]) {
-			lv_timer_resume(t);
-			lv_timer_ready(t); // do not show a stale clock for a whole period
-		}
-	}
-}
 
 void power_screen_off(void) {
 	waveform_set_screen_on(false); // told, but not a reason to stop -- see waveform.h
@@ -1245,40 +1128,21 @@ void power_screen_off(void) {
 		return;
 	}
 	g_screen_on = false;
-	g_screen_off_at = lv_tick_get();
+	g_screen_off_at = ui_ticks_ms();
 	// The screen going dark opens a new idle window: the standby countdown
 	// starts here, unless activity keeps pushing it back.
 	g_mem_active_ms = g_screen_off_at;
 
-	set_indevs_enabled(false); // no touch events into LVGL while the panel is down
+	set_indevs_enabled(false); // no touch events into the interface while the panel is down
 	touch_power(false);
 	fade_to(BRIGHTNESS_MIN);   // smooth dim down
 	backlight_off();		   // and out, before the controller stops
 	screen_power(false);
 
-	// Stop rendering entirely while the panel is dark (physical buttons live
-	// on their own threads, so they are still handled by the state machine).
-	if (g_refr_timer) {
-		lv_timer_pause(g_refr_timer);
-	}
-
-	// And stop reading input through LVGL. The touch controller is powered down
-	// with the panel, so this timer has nothing left to do.
-	indev_timers_set_paused(true);
-
-	// Everything that only paints: the status bar, the progress slider, the
-	// screensaver's clock.
-	standby_timers_set_paused(true);
-
-	// And stop the animations with it. LVGL's animation timer runs every ~33 ms
-	// for as long as any animation is alive, and the scrolling titles in the
-	// player and the control centre are set to repeat for ever -- thirty
-	// wake-ups a second computing positions for text nobody can see. They pick
-	// up again on the way back.
-	lv_timer_t *anim_timer = lv_anim_get_timer();
-	if (anim_timer) {
-		lv_timer_pause(anim_timer);
-	}
+	// Stop drawing, and everything that only feeds the drawing, while the
+	// panel is dark (physical buttons live on their own threads, so they are
+	// still handled by the state machine).
+	ui_rendering_pause(true);
 
 	// The screen going dark is the natural moment to write the time down: a
 	// battery pulled out while the device sits in standby then costs a few
@@ -1288,30 +1152,6 @@ void power_screen_off(void) {
 	spare_cpu_set(false);
 
 	fprintf(stderr, "power: screen off\n");
-}
-
-// LVGL starts the refresh timer again from its own handler of this event, sent
-// whenever anything is invalidated -- the elapsed time in the player, a title
-// that changes -- so the pause put on it at the blank lasted only until the
-// first of those, and from there every change was drawn into a framebuffer
-// nobody could see. Added after LVGL's handler, this puts the pause back at
-// once. Nothing is lost: the areas stay marked, and power_screen_on() redraws
-// the whole screen anyway; lv_refr_now() does not depend on the timer.
-static void refr_request_cb(lv_event_t *e) {
-	(void)e;
-	if (!g_screen_on && g_refr_timer) {
-		lv_timer_pause(g_refr_timer);
-	}
-}
-
-void power_keep_animations_paused(void) {
-	if (g_screen_on) {
-		return;
-	}
-	lv_timer_t *anim_timer = lv_anim_get_timer();
-	if (anim_timer && !lv_timer_get_paused(anim_timer)) {
-		lv_timer_pause(anim_timer);
-	}
 }
 
 void power_screen_on(void) {
@@ -1351,20 +1191,6 @@ void power_screen_on(void) {
 	// may well have included a suspend the system clock did not count.
 	clock_resync();
 
-	// The video mode first, while the panel is still blanked: the
-	// framebuffer takes it (and a pan, which it only notes) without the
-	// controller running. Done later it would wait behind the unblank,
-	// which holds the console lock that every framebuffer ioctl takes.
-	//
-	// The sysfs blank/unblank cycle tears down the panel's scan-out, and on
-	// this hardware the controller does not re-present the framebuffer just
-	// because fresh pixels were copied into it -- it must be kicked
-	// explicitly. How depends on which display path is active, so display.c
-	// owns the kick: it restores the video mode (some drivers reset the
-	// page-flipping display's double-height virtual resolution on blank) and
-	// re-arms scan-out around this one wake repaint.
-	display_wake_begin(g_disp);
-
 	// Panel, backlight and touch controller back up, on a thread of its own:
 	// the write returns only once the kernel has powered the panel up and
 	// run its set-up, some 300 ms spent asleep in msleep(). The whole wake
@@ -1380,36 +1206,13 @@ void power_screen_on(void) {
 	}
 
 	set_indevs_enabled(!g_touch_hold);
-	indev_timers_set_paused(false);
 
-	// The painting timers come back before the repaint below, and each runs
-	// once straight away, so the first frame after the wake already has the
-	// right time, the right battery and the right playback position on it.
-	standby_timers_set_paused(false);
-
-	// resume ongoing refresh (if it was paused) ...
-	if (g_refr_timer) {
-		lv_timer_resume(g_refr_timer);
-	}
-	lv_timer_t *anim_timer = lv_anim_get_timer();
-	if (anim_timer) {
-		lv_timer_resume(anim_timer);
-	}
-	// Animations started or left running in the dark have been standing still
-	// (see power_keep_animations_paused). One pass brings each to where its
-	// clock says it is, and runs the completion of the ones already over, so
-	// the wake frame below shows a closed sheet closed rather than half way.
-	lv_anim_refr_now();
-	// ... and force an immediate, full repaint of the framebuffer. The blank
-	// cleared the panel to black, so the whole UI must be redrawn; this is not
-	// gated on g_refr_timer, and lv_refr_now() draws even if the timer is paused.
-	lv_obj_t *scr = lv_screen_active();
-	if (scr) {
-		lv_obj_invalidate(scr);
-	}
-	lv_obj_invalidate(lv_layer_top());
-	lv_refr_now(g_disp);
-	display_wake_end(g_disp);
+	// Drawing and the timers that feed it come back, each run once straight
+	// away, so the first frame after the wake already has the right time, the
+	// right battery and the right playback position on it; then a whole frame
+	// at once, while the panel powers up.
+	ui_rendering_pause(false);
+	ui_redraw_now();
 
 	// The panel is up once the write has returned (the frame's pan above
 	// usually waited for it already).
@@ -1422,7 +1225,7 @@ void power_screen_on(void) {
 	// after the unblank, so the backlight reliably returns.
 	g_hw_brightness = 0;
 	fade_up_quickly(g_cfg.brightness);
-	lv_display_trigger_activity(g_disp);
+	ui_trigger_activity();
 
 	fprintf(stderr, "power: screen on (brightness=%ld)\n", g_cfg.brightness);
 }
@@ -1449,9 +1252,8 @@ void power_bluetooth_off(void) {
 	bluetooth_power_down_stack();
 }
 
-static void power_timer_cb(lv_timer_t *timer) {
-	(void)timer;
-	uint32_t now = lv_tick_get();
+unsigned power_tick(void) {
+	uint32_t now = ui_ticks_ms();
 
 	// 1. consume a queued power-button short-press
 	bool btn;
@@ -1465,8 +1267,8 @@ static void power_timer_cb(lv_timer_t *timer) {
 			power_toggle_screen();
 		}
 		power_notify_activity(); // a power press always counts as activity
-		lv_display_trigger_activity(g_disp);
-		now = lv_tick_get();
+		ui_trigger_activity();
+		now = ui_ticks_ms();
 	}
 
 	// 2. music playing keeps resetting the suspend clock (but not the screen
@@ -1538,28 +1340,31 @@ static void power_timer_cb(lv_timer_t *timer) {
 
 	// 4a-bis-3. the real sleep, a minute after the screen goes dark.
 	suspend_if_idle(now, playing);
+
+	// With the screen dark it only counts down to standby and shutdown: once a
+	// second is plenty. The power key does not wait for it
+	// (power_notify_power_button posts straight away).
+	return g_screen_on ? POWER_TICK_MS : 1000;
 }
 
 void power_notify_activity(void) {
 	pthread_mutex_lock(&g_lock);
-	g_last_button_activity_ms = lv_tick_get();
+	g_last_button_activity_ms = ui_ticks_ms();
 	pthread_mutex_unlock(&g_lock);
 }
 
-// On the UI thread: the press is taken now rather than at the timer's next
+// On the interface thread: the press is taken now rather than at the next
 // tick, up to POWER_TICK_MS away.
 static void power_button_now(void *unused) {
 	(void)unused;
-	if (g_power_timer) {
-		lv_timer_ready(g_power_timer);
-	}
+	power_tick();
 }
 
 void power_notify_power_button(void) {
 	pthread_mutex_lock(&g_lock);
 	g_power_button_pending = true;
 	pthread_mutex_unlock(&g_lock);
-	gui_post(power_button_now, NULL);
+	ui_post(power_button_now, NULL);
 }
 
 // --- Runtime configuration ---
@@ -1588,9 +1393,7 @@ void power_hold_screen_on(bool hold) {
 		// screen-off timer would fire on the very next tick, blanking the
 		// panel the moment the long job announces it has finished.
 		power_notify_activity();
-		if (g_disp) {
-			lv_display_trigger_activity(g_disp);
-		}
+		ui_trigger_activity();
 	}
 }
 
@@ -1603,9 +1406,7 @@ void power_hold_screen_for_view(bool hold) {
 		// As above: the idle timer starts over from the moment the view went,
 		// not from the last touch before it came up.
 		power_notify_activity();
-		if (g_disp) {
-			lv_display_trigger_activity(g_disp);
-		}
+		ui_trigger_activity();
 	}
 }
 
@@ -1619,7 +1420,7 @@ static void touch_hold_now(void *unused) {
 
 void power_set_touch_hold(bool hold) {
 	g_touch_hold = hold;
-	gui_post(touch_hold_now, NULL);
+	ui_post(touch_hold_now, NULL);
 }
 
 void power_set_screen_off_enabled(bool enabled) { g_cfg.screen_off_enabled = enabled; }
@@ -1631,16 +1432,11 @@ void power_get_config(power_config_t *out) {
 	}
 }
 
-void power_init(const power_config_t *cfg, lv_display_t *disp) {
+void power_init(const power_config_t *cfg) {
 	g_cfg = *cfg;
 	spare_cpu_set(true); // a player that died with the screen dark left it off
 	touch_power(true);	 // and touch inhibited
-	g_disp = disp;
-	g_refr_timer = disp ? lv_display_get_refr_timer(disp) : NULL;
 	g_screen_on = true;
-	if (disp) {
-		lv_display_add_event_cb(disp, refr_request_cb, LV_EVENT_REFR_REQUEST, NULL);
-	}
 
 	// discover the panel's maximum backlight level
 	g_max_brightness = g_cfg.max_brightness_path ? read_long_from_file(g_cfg.max_brightness_path) : -1;
@@ -1657,7 +1453,7 @@ void power_init(const power_config_t *cfg, lv_display_t *disp) {
 	backlight_write(g_cfg.brightness);
 
 
-	uint32_t now = lv_tick_get();
+	uint32_t now = ui_ticks_ms();
 	g_last_button_activity_ms = now;
 	g_last_playing_ms = now;
 	g_ignore_button_until = now;
@@ -1682,12 +1478,6 @@ void power_init(const power_config_t *cfg, lv_display_t *disp) {
 		park_secs = 15; // any lower and a pocket checked twice re-associates for nothing
 	}
 	g_radio_park_after_ms = (uint32_t)park_secs * 1000u;
-
-	g_power_timer = lv_timer_create(power_timer_cb, POWER_TICK_MS, NULL);
-	// With the screen dark it only counts down to standby and shutdown: once a
-	// second is plenty, where four woke the player for it. The power key does
-	// not wait for it (power_notify_power_button posts straight away).
-	power_slow_in_standby(g_power_timer, 1000);
 
 	printf("power: initialized (max_brightness=%ld, on=%ld, screen_off=%s/%ums, mem=%s/%lus)\n", g_max_brightness,
 		   g_cfg.brightness, g_cfg.screen_off_enabled ? "on" : "off", g_cfg.screen_off_timeout_ms,

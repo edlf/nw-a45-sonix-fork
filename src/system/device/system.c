@@ -19,10 +19,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "src/gui/nowplaying/cover.h"
-#include "src/gui/shell/gui.h"
-#include "src/gui/shell/toast.h"
-#include "src/gui/nowplaying/player.h"
+#include "src/system/core/ui.h"
 #include "src/system/audio/usbaudio.h"
 #include "src/system/core/lang.h"
 #include "src/system/bluetooth/bluetooth.h"
@@ -1065,7 +1062,7 @@ static void card_databases_attach(const char *root) {
 	// a card change has to re-derive it or the playlists, the presets and the
 	// artwork cache end up pointing at nothing.
 	playlists_init(root);
-	cover_set_cache_dir(root);
+	ui_art_cache_dir(root);
 	eq_presets_set_dir(root);
 	peq_presets_set_dir(root);
 
@@ -1083,7 +1080,7 @@ void storage_card_files_recheck(void) {
 		return;
 	}
 	library_reopen_if_replaced();
-	cover_cache_reopen_if_replaced();
+	ui_art_cache_reopen_if_replaced();
 }
 
 // ---------------------------------------------------------------------------
@@ -1247,7 +1244,7 @@ void storage_release_for_shutdown(void) {
 	}
 
 	card_databases_detach(); // playback, the log and the library database
-	cover_set_cache_dir(NULL); // the thumbnail cache moves to /tmp
+	ui_art_cache_dir(NULL); // the thumbnail cache moves to /tmp
 	sync();
 
 	// Unmounting is what every driver leaves clean. When something still holds
@@ -1589,7 +1586,7 @@ static int volume_step_delta(int code) {
 // headphones, and separate, bluealsa attenuates on this side.
 static void apply_volume_step(int code) {
 	device_state_change_volume_percent(volume_step_delta(code));
-	gui_notify_volume(device_state_get_volume_percent());
+	ui_notify_volume(device_state_get_volume_percent());
 }
 
 // ---------------------------------------------------------------------------
@@ -1628,17 +1625,17 @@ static uint32_t hold_toast_at;
 
 static void hold_toast_now(void *unused) {
 	(void)unused;
-	toast_plain(tr("hold_on"));
+	ui_toast(tr("hold_on"));
 }
 
 // From a key thread: tell the user why nothing happened, once in a while.
 static void hold_toast(void) {
-	uint32_t now = lv_tick_get();
+	uint32_t now = ui_ticks_ms();
 	if (!power_screen_is_on() || (hold_toast_at && now - hold_toast_at < 2000)) {
 		return;
 	}
 	hold_toast_at = now ? now : 1;
-	gui_post(hold_toast_now, NULL);
+	ui_post(hold_toast_now, NULL);
 }
 
 static void hold_set(bool on) {
@@ -1666,7 +1663,7 @@ static void jack_unplugged_now(void *unused) {
 	char device[160];
 	audio_get_output_device(device, sizeof(device));
 	if (!device[0] || strcmp(device, "default") == 0) {
-		player_output_unplugged("the 3.5 mm jack");
+		ui_output_unplugged("the 3.5 mm jack");
 	}
 }
 
@@ -1905,13 +1902,13 @@ static void repeat_held(int code) {
 static void run_mapped_action(keymap_button_t button) {
 	switch (effective_action(button)) {
 	case KEYMAP_ACTION_PLAY_PAUSE:
-		gui_notify_key(GUI_KEY_PLAY_PAUSE);
+		ui_notify_key(UI_KEY_PLAY_PAUSE);
 		break;
 	case KEYMAP_ACTION_PREV:
-		gui_notify_key(GUI_KEY_PREV);
+		ui_notify_key(UI_KEY_PREV);
 		break;
 	case KEYMAP_ACTION_NEXT:
-		gui_notify_key(GUI_KEY_NEXT);
+		ui_notify_key(UI_KEY_NEXT);
 		break;
 	case KEYMAP_ACTION_VOLUME_UP:
 		apply_volume_step(KEY_VOLUMEUP);
@@ -1941,16 +1938,16 @@ static void handle_key_press(const char *node, int code) {
 		break;
 
 	case KEY_PLAYPAUSE:
-		gui_notify_key(GUI_KEY_PLAY_PAUSE);
+		ui_notify_key(UI_KEY_PLAY_PAUSE);
 		break;
 
 	// The side buttons were translated and dispatched above.
 	case KEY_NEXTSONG:
-		gui_notify_key(GUI_KEY_NEXT);
+		ui_notify_key(UI_KEY_NEXT);
 		break;
 
 	case KEY_PREVIOUSSONG:
-		gui_notify_key(GUI_KEY_PREV);
+		ui_notify_key(UI_KEY_PREV);
 		break;
 
 	default:
@@ -2102,7 +2099,7 @@ static void *input_thread_func(void *arg) {
 				if (!suppressed) {
 					printf("input: power held, opening the power menu\n");
 					power_notify_activity();
-					gui_notify_power_menu();
+					ui_notify_power_menu();
 				}
 			}
 			continue;
@@ -2121,7 +2118,7 @@ static void *input_thread_func(void *arg) {
 			printf("input: headphones %s\n", ev.value ? "in" : "out");
 			headphone_jack_set(ev.value != 0);
 			if (!ev.value) {
-				gui_post(jack_unplugged_now, NULL);
+				ui_post(jack_unplugged_now, NULL);
 			}
 			continue;
 		}
@@ -2557,7 +2554,7 @@ static void handle_bt_remote_key(const char *node, int code, bool usb) {
 	case KEY_PLAY:
 	case KEY_PLAYPAUSE:
 		printf("input: %s play/pause (was %s)\n", node, state);
-		gui_notify_key(GUI_KEY_PLAY_PAUSE);
+		ui_notify_key(UI_KEY_PLAY_PAUSE);
 		break;
 
 	case KEY_PAUSECD:
@@ -2566,7 +2563,7 @@ static void handle_bt_remote_key(const char *node, int code, bool usb) {
 	case KEY_STOP:
 		if (status == AUDIO_STATUS_PLAYING) {
 			printf("input: %s pause\n", node);
-			gui_notify_key(GUI_KEY_PLAY_PAUSE);
+			ui_notify_key(UI_KEY_PLAY_PAUSE);
 		} else {
 			printf("input: %s pause, but it is already %s: nothing to do\n", node, state);
 		}
@@ -2577,13 +2574,13 @@ static void handle_bt_remote_key(const char *node, int code, bool usb) {
 	case KEY_NEXTSONG:
 	case KEY_FASTFORWARD:
 		printf("input: %s next\n", node);
-		gui_notify_key(GUI_KEY_NEXT);
+		ui_notify_key(UI_KEY_NEXT);
 		break;
 
 	case KEY_PREVIOUSSONG:
 	case KEY_REWIND:
 		printf("input: %s previous\n", node);
-		gui_notify_key(GUI_KEY_PREV);
+		ui_notify_key(UI_KEY_PREV);
 		break;
 
 	// A volume request COMING FROM the headphones is not the locked case (that
@@ -2592,7 +2589,7 @@ static void handle_bt_remote_key(const char *node, int code, bool usb) {
 	case KEY_VOLUMEUP:
 	case KEY_VOLUMEDOWN:
 		device_state_change_volume_percent(volume_step_delta(code));
-		gui_notify_volume(device_state_get_volume_percent());
+		ui_notify_volume(device_state_get_volume_percent());
 		break;
 
 	default:

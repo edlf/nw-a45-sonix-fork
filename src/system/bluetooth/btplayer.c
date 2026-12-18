@@ -6,7 +6,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "src/gui/shell/gui.h"
+#include "src/system/core/ui.h"
 #include "src/system/audio/audio.h"
 #include "src/system/bluetooth/bluetooth.h"
 #include "src/system/bluetooth/dbuslite.h"
@@ -184,18 +184,18 @@ static void run_command(const char *member) {
 	audio_status_t status = audio_get_status();
 
 	if (strcmp(member, "Next") == 0) {
-		gui_notify_key(GUI_KEY_NEXT);
+		ui_notify_key(UI_KEY_NEXT);
 	} else if (strcmp(member, "Previous") == 0) {
-		gui_notify_key(GUI_KEY_PREV);
+		ui_notify_key(UI_KEY_PREV);
 	} else if (strcmp(member, "PlayPause") == 0) {
-		gui_notify_key(GUI_KEY_PLAY_PAUSE);
+		ui_notify_key(UI_KEY_PLAY_PAUSE);
 	} else if (strcmp(member, "Play") == 0) {
 		if (status != AUDIO_STATUS_PLAYING) {
-			gui_notify_key(GUI_KEY_PLAY_PAUSE);
+			ui_notify_key(UI_KEY_PLAY_PAUSE);
 		}
 	} else if (strcmp(member, "Pause") == 0 || strcmp(member, "Stop") == 0) {
 		if (status == AUDIO_STATUS_PLAYING) {
-			gui_notify_key(GUI_KEY_PLAY_PAUSE);
+			ui_notify_key(UI_KEY_PLAY_PAUSE);
 		}
 	}
 	printf("btplayer: %s (was %s)\n", member,

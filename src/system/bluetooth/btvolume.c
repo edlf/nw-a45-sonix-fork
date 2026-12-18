@@ -5,7 +5,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "src/gui/shell/gui.h"
+#include "src/system/core/ui.h"
 #include "src/system/audio/alsa-controls.h"
 #include "src/system/bluetooth/dbuslite.h"
 #include "src/system/core/utils.h"
@@ -242,7 +242,7 @@ static dbus_conn_t *open_bus(void) {
 	return c;
 }
 
-// gui_notify_volume() raises the volume slider over the player: the right
+// ui_notify_volume() raises the volume slider over the player: the right
 // answer to a level that changes and a nuisance for one that does not. An
 // adoption that lands on the number already shown is not a change.
 static void apply_local(int percent) {
@@ -250,7 +250,7 @@ static void apply_local(int percent) {
 		return;
 	}
 	set_volume_percent(percent);
-	gui_notify_volume(percent);
+	ui_notify_volume(percent);
 }
 
 static void *btvolume_worker(void *unused) {

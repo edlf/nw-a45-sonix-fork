@@ -15,3 +15,5 @@
 
 # The simulator's link to assets/sonix (see the Makefile).
 /usr/
+/build-host/
+/build-target/

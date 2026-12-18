@@ -4,8 +4,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "lvgl/lvgl.h"
-
 // Power / display management.
 //
 //   - Short-pressing the power button toggles the screen off/on. Music keeps
@@ -16,9 +14,10 @@
 //     with no ALSA object alive, Wi-Fi parked and sync() done. Disabled with
 //     [power] standby_mem = 0.
 //
-// The state machine runs on the LVGL/main thread via an lv_timer. Input
-// threads (physical buttons) feed it through the thread-safe power_notify_*
-// functions; touch input is tracked automatically via LVGL's inactivity clock.
+// The state machine runs on the interface thread: the interface calls
+// power_tick() on a timer, at the period it returns. Input threads (physical
+// buttons) feed it through the thread-safe power_notify_* functions; touch
+// input comes from the interface's idle time (ui_inactive_ms()).
 //
 // Wi-Fi parking in standby has no switch: a minute after the screen goes dark
 // with nothing wanting the radio it powers itself down, and wifi_in_use() in
@@ -48,76 +47,24 @@ typedef struct {
 
 } power_config_t;
 
-// Initialize the power manager and start its state-machine timer. Copies cfg
-// (does not retain the pointer) and remembers disp for inactivity tracking and
-// display blanking. Call once, after lv_init() and gui_init().
-void power_init(const power_config_t *cfg, lv_display_t *disp);
+// Initialize the power manager. Copies cfg (does not retain the pointer).
+// Call once, after the interface is up; then call power_tick() on a timer.
+void power_init(const power_config_t *cfg);
 
-// Implemented by display.c, because only the display owner knows which
-// framebuffer path is in use (the page-flipping display or LVGL's plain fbdev
-// driver -- calling the fbdev driver's functions on the page-flipping display
-// dereferences driver data it does not have). The blank/unblank cycle tears
-// down the panel's scan-out and may reset the video mode, so waking needs a
-// display-specific kick: `begin` is called right after the unblank, before
-// the wake repaint (it restores the video mode and re-arms scan-out), `end`
-// right after the repaint. Both are no-ops on the host build.
-void display_wake_begin(lv_display_t *disp);
-void display_wake_end(lv_display_t *disp);
+// One pass of the state machine, on the interface thread. Returns how many
+// milliseconds to wait before the next one (longer with the screen dark).
+unsigned power_tick(void);
 
-// Screen on or off through the display itself, for a display that has its own
-// switch (DRM/KMS: the connector's DPMS). False when it has none and the
-// framebuffer's blank node does the job instead. May be called from any thread.
-bool display_set_screen_power(bool on);
-
-// A copy of what is on screen right now, in RGB565, for screenshots. Lives in
-// display.c for the same reason as the three above: only the framebuffer owner
-// knows which of the two pages is the visible one.
-//
-// Must be called from the GUI thread: the pages are swapped inside the flush,
-// and a copy taken from another thread at that moment would read half of one
-// frame and half of the other.
-//
-// NULL on the plain fbdev fallback with no second page, or when the display
-// cannot be read back.
-//
-// The buffer belongs to the module, not the caller, and must not be freed:
-// there is one, kept aside and reused for every shot, valid until the next
-// call. That is deliberate -- it is 700 kB contiguous, and reallocating it per
-// shot is how it returns NULL exactly when memory is tight (a download running,
-// a decoder open, a cover just decoded). Shots are taken one at a time, so
-// reuse is safe.
-uint16_t *display_capture_frame(int *out_w, int *out_h);
-
-// --- Screen control (must be called on the LVGL/main thread) ---
+// --- Screen control (must be called on the interface thread) ---
 void power_screen_on(void);
 void power_screen_off(void);
 void power_toggle_screen(void);
 bool power_screen_is_on(void);
 
-// For the main loop, after every pass of lv_timer_handler(). LVGL starts its
-// animation timer again whenever an animation is created or ends, so the pause
-// put on it at the blank lasts only until the first animation started in the
-// dark -- a title that starts scrolling at a track change -- and from there it
-// runs every 16 ms until the screen comes back. With the panel off this puts it
-// back to sleep; power_screen_on() catches every animation up on the way back.
-void power_keep_animations_paused(void);
-
 // --- Activity notifications (thread-safe; call from any thread) ---
 // Reset the idle timers because the user did something (e.g. a physical
 // button press). Touch input is already accounted for automatically.
 void power_notify_activity(void);
-
-// Register an lv_timer that only exists to paint. It is paused when the panel
-// goes dark and resumed -- and run once immediately -- when it comes back.
-// With the screen off nothing is presented, so a painting timer is pure drain.
-// Register once, at creation; power.c never unregisters, so the timer must live
-// for the life of the program.
-void power_pause_in_standby(lv_timer_t *timer);
-
-// The same, for a timer that cannot simply stop: slowed to
-// `standby_period_ms` while the panel is dark, back to its own period -- and
-// run once immediately -- at the wake.
-void power_slow_in_standby(lv_timer_t *timer, uint32_t standby_period_ms);
 
 // Queue a power-button short-press. Consumed on the next state-machine tick,
 // which toggles the screen (or is absorbed as the wake event after suspend).

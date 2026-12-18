@@ -1,15 +1,11 @@
 #include "lang.h"
 
-// LVGL 9.2 made lv_roller_t opaque, and there is no lv_roller_get_mode():
-// re-setting the options needs the mode the roller already has.
-#include "lvgl/src/widgets/roller/lv_roller_private.h"
-
 #include "src/system/core/config.h"
-
-#include "lvgl/lvgl.h"
-#include "lvgl/src/display/lv_display_private.h"
+#include "src/system/core/ui.h"
 
 #include <dirent.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -140,24 +136,6 @@ static const char *table_find(const table_t *t, const char *key) {
 	return NULL;
 }
 
-// The other direction, for the re-labelling below: what is on screen is the
-// translation and the key has to be recovered from it.
-//
-// Two tags can carry the same text in one language and different text in
-// another, so which of them answers has to be settled: the lowest entry, which
-// is the one nearest the top of the file, exactly as a walk from the start
-// would have found. The chain is built by prepending, so it is walked to the
-// end rather than stopped at the first match.
-static const char *table_find_by_value(const table_t *t, const char *value) {
-	int best = -1;
-	for (int i = t->value_buckets[hash_of(value) % BUCKETS]; i >= 0; i = t->entries[i].value_next) {
-		if (strcmp(entry_value(t, i), value) == 0 && (best < 0 || i < best)) {
-			best = i;
-		}
-	}
-	return best >= 0 ? entry_key(t, best) : NULL;
-}
-
 // ---------------------------------------------------------------------------
 // files
 // ---------------------------------------------------------------------------
@@ -232,135 +210,6 @@ static bool load_file(table_t *t, const char *path) {
 
 static void path_for(char *out, size_t out_size, const char *name) {
 	snprintf(out, out_size, "%s/%s.ini", dir_path, name);
-}
-
-// ---------------------------------------------------------------------------
-// re-labelling what is already drawn
-//
-// Every page is built once, at startup, and the text it was given is a copy
-// held inside the label. There is therefore nothing to ask the pages to redo
-// -- and asking fifty files to each grow a refresh callback would be fifty
-// chances to forget one. Instead the object tree is walked and every label
-// whose text is recognised is set again.
-//
-// Recognised means: it is a value in the table being left (so the key can be
-// recovered from it), or it is already that key. Anything else -- a song title,
-// a formatted count, a file name -- is left alone. A track really called
-// "Album" would be re-labelled until the list is next filled from the database,
-// and that is the price of recovering keys from the text on screen.
-// ---------------------------------------------------------------------------
-
-static const table_t *from_table;
-static const table_t *to_table;
-
-static const char *convert_text(const char *shown) {
-	const char *key = table_find_by_value(from_table, shown);
-	if (!key) {
-		key = shown; // already the source language
-	}
-	const char *now = table_find(to_table, key);
-	return now ? now : key;
-}
-
-static void relabel_tree(lv_obj_t *obj) {
-	if (!obj) {
-		return;
-	}
-
-	// A roller is not a label: its options are one multi-line string it parses
-	// into rows, and it keeps a count and a selection derived from them. The
-	// month names live in one, so setting the label a roller draws with would
-	// change what is on screen and leave the roller believing something else.
-	// It gets the whole option string translated at once -- which is exactly
-	// how it is written in the source, and therefore how it is keyed -- and
-	// the selected row put back, because set_options resets it to the first.
-	if (lv_obj_check_type(obj, &lv_roller_class)) {
-		const char *options = lv_roller_get_options(obj);
-		if (options && options[0]) {
-			const char *now = convert_text(options);
-			if (strcmp(now, options) != 0) {
-				uint32_t selected = lv_roller_get_selected(obj);
-				lv_roller_set_options(obj, now, ((lv_roller_t *)obj)->mode);
-				lv_roller_set_selected(obj, selected, LV_ANIM_OFF);
-			}
-		}
-		return; // never descend: the label inside is the roller's own business
-	}
-
-	// A text field's placeholder ("Search...", "Name...", "Password") is neither
-	// a label nor a child: it is a string inside the widget that the textarea
-	// draws itself while the field is empty. The walk below never saw it, so it
-	// stayed forever in the language the page was built in at startup.
-	//
-	// The typed text is not touched: somebody entered it, and a typed word that
-	// happens to resemble an interface string is not an interface string.
-	if (lv_obj_check_type(obj, &lv_textarea_class)) {
-		const char *hint = lv_textarea_get_placeholder_text(obj);
-		if (hint && hint[0]) {
-			const char *now = convert_text(hint);
-			if (strcmp(now, hint) != 0) {
-				lv_textarea_set_placeholder_text(obj, now);
-			}
-		}
-		// Never descend: the label inside a textarea holds the typed text, which
-		// must never be translated. Searching for "Album" and then changing
-		// language must not rewrite what was searched for.
-		return;
-	}
-
-	if (lv_obj_check_type(obj, &lv_label_class)) {
-		// A label set to LV_LABEL_LONG_DOT does not keep the text it was
-		// given: once LVGL has decided the text is too long it overwrites the
-		// tail with dots, remembers the characters it covered, and
-		// lv_label_get_text() then hands back the shortened form. A page built
-		// at startup has never been laid out at its real width, so the dots
-		// start at the first character and the whole string reads as "..." --
-		// which matches nothing, and the heading stays in the old language.
-		//
-		// lv_label_set_text(obj, NULL) is LVGL's own "put the characters back
-		// and refresh": it reverts the dots in place and leaves the text
-		// alone. Changing the long mode does not, whatever it once did --
-		// lv_label_set_long_mode() only marks the label for a refresh that has
-		// not happened yet by the time the text is read back.
-		//
-		// Asked only of the labels that can carry dots at all: this walk sees
-		// every label on every page, and the call reallocates the string.
-		if (lv_label_get_long_mode(obj) == LV_LABEL_LONG_DOT) {
-			lv_label_set_text(obj, NULL);
-		}
-
-		const char *text = lv_label_get_text(obj);
-		if (text && text[0]) {
-			const char *now = convert_text(text);
-			if (strcmp(now, text) != 0) {
-				lv_label_set_text(obj, now);
-			}
-		}
-	}
-	uint32_t n = lv_obj_get_child_count(obj);
-	for (uint32_t i = 0; i < n; i++) {
-		relabel_tree(lv_obj_get_child(obj, i));
-	}
-}
-
-static void relabel_everything(const table_t *from, const table_t *to) {
-	from_table = from;
-	to_table = to;
-
-	lv_display_t *disp = lv_display_get_default();
-	if (!disp) {
-		return;
-	}
-	for (uint32_t i = 0; i < disp->screen_cnt; i++) {
-		relabel_tree(disp->screens[i]);
-	}
-	// The overlays do not live on a screen: the top bar, the quick panel, the
-	// pop-overs and the toasts are all on the layers.
-	relabel_tree(lv_display_get_layer_bottom(disp));
-	relabel_tree(lv_display_get_layer_top(disp));
-	relabel_tree(lv_display_get_layer_sys(disp));
-
-	from_table = to_table = NULL;
 }
 
 // ---------------------------------------------------------------------------
@@ -615,8 +464,6 @@ bool lang_set(const char *name) {
 		return false;
 	}
 
-	relabel_everything(&live, &next);
-
 	free(live.arena);
 	live = next;
 
@@ -624,5 +471,7 @@ bool lang_set(const char *name) {
 	config_set("ui", "language", current);
 	config_save();
 	printf("lang: switched to %s (%d texts)\n", current, live.count);
+	// The interface reads every text again through tr().
+	ui_language_changed();
 	return true;
 }

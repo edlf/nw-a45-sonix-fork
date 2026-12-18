@@ -1,0 +1,36 @@
+pragma Singleton
+import QtQuick
+import Sonix.Backend
+
+// Sizes and colours shared by the pages, and t(), the translated text of a
+// key that follows a change of language (it reads Tr.rev, so a binding that
+// calls it is evaluated again when the language changes).
+QtObject {
+    readonly property int rowHeight: 64
+    readonly property int artSize: 48
+    readonly property int pad: 16
+    readonly property int barHeight: 44
+    readonly property color dim: "#9a9aa4"
+    readonly property color warn: "#e03c32"
+    // Above this the volume reads red: the DAC is loud there.
+    readonly property int volumeWarn: 55
+
+    function t(key) {
+        return Tr.rev >= 0 ? Tr.t(key) : key
+    }
+
+    function icon(name) {
+        return "qrc:/icons/" + name + ".svg"
+    }
+
+    function time(seconds) {
+        if (!(seconds > 0))
+            return "0:00"
+        var s = Math.floor(seconds)
+        var h = Math.floor(s / 3600)
+        var m = Math.floor((s % 3600) / 60)
+        var r = s % 60
+        var mm = h > 0 && m < 10 ? "0" + m : "" + m
+        return (h > 0 ? h + ":" : "") + mm + ":" + (r < 10 ? "0" + r : r)
+    }
+}
