@@ -58,6 +58,37 @@ ApplicationWindow {
         stack.push(Qt.resolvedUrl(url), props || {})
     }
 
+    // A pop-up of its own file (a Popup, Dialog, Menu or Drawer): made with
+    // props, opened, and destroyed once it has closed. Returns it, to connect
+    // to its signals.
+    function popup(url, props) {
+        var c = Qt.createComponent(Qt.resolvedUrl(url))
+        if (c.status !== Component.Ready) {
+            console.warn(url, c.errorString())
+            return null
+        }
+        var o = c.createObject(window, props || {})
+        o.closed.connect(() => o.destroy())
+        o.open()
+        return o
+    }
+
+    // The menu of a track (or an album, artist, folder, playlist entry):
+    // props as TrackMenu.qml takes them.
+    function openTrackMenu(props) {
+        return popup("TrackMenu.qml", props)
+    }
+
+    // Text from the on-screen keyboard: TextEntry.qml. props: title, text,
+    // placeholder, password (bool), maxLength; done(text) is called with
+    // what was typed, not at all when cancelled.
+    function askText(props, done) {
+        var o = popup("TextEntry.qml", props)
+        if (o && done)
+            o.entered.connect(done)
+        return o
+    }
+
     StackView {
         id: stack
         anchors.fill: parent
@@ -81,6 +112,10 @@ ApplicationWindow {
         target: Status
         function onVolumeKeyed() { volumePopup.show() }
     }
+
+    // What the shell keeps over every page: the pull-down control centre,
+    // the low battery warning, the first-start welcome (ShellOverlays.qml).
+    ShellOverlays { id: shellOverlays; anchors.fill: parent }
 
     Toast { id: toast }
     VolumePopup { id: volumePopup }

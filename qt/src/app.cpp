@@ -1,5 +1,9 @@
 #include "app.h"
 
+extern "C" {
+#include "src/system/audio/fmradio.h"
+}
+
 #include <QCoreApplication>
 #include <QEvent>
 #include <QQuickWindow>
@@ -36,6 +40,11 @@ int App::panelWidth() const
 	int w = 0, h = 0;
 	panel_size(&w, &h);
 	return w;
+}
+
+bool App::fmAvailable() const
+{
+	return fmradio_available();
 }
 
 int App::panelHeight() const

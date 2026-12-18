@@ -20,6 +20,8 @@ class App : public QObject {
 	Q_PROPERTY(int panelWidth READ panelWidth CONSTANT)
 	Q_PROPERTY(int panelHeight READ panelHeight CONSTANT)
 	Q_PROPERTY(QString cardRoot READ cardRoot CONSTANT)
+	// The FM tuner: its tile is on the main menu only when there is one.
+	Q_PROPERTY(bool fmAvailable READ fmAvailable CONSTANT)
 	// The card is being checked (fsck): a notice covers the screen.
 	Q_PROPERTY(bool cardChecking READ cardChecking NOTIFY cardCheckingChanged)
 
@@ -33,6 +35,7 @@ public:
 	bool rendering() const { return m_rendering; }
 	int panelWidth() const;
 	int panelHeight() const;
+	bool fmAvailable() const;
 	QString cardRoot() const { return m_cardRoot; }
 
 	// ui.h

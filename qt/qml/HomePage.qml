@@ -4,7 +4,7 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
-// The main menu: the places, as tiles.
+// The main menu: the places, as tiles, two by three like the LVGL player's.
 Page {
     id: home
 
@@ -25,10 +25,12 @@ Page {
         Repeater {
             model: [
                 { key: "music", icon: "music-2", page: "MusicPage.qml" },
-                { key: "musicsettings_now_playing", icon: "now-playing", page: "" },
+                { key: "audio_settings", icon: "equalizer", page: "AudioSettingsPage.qml" },
+                { key: "fm_radio", icon: "radio", page: "RadioPage.qml" },
+                { key: "wireless", icon: "wifi", page: "WirelessPage.qml" },
                 { key: "settings", icon: "music-settings", page: "SettingsPage.qml" },
-                { key: "power", icon: "power-off", page: "" },
-            ]
+                { key: "more", icon: "more", page: "MorePage.qml" },
+            ].filter(e => e.key !== "fm_radio" || App.fmAvailable)
             delegate: SolidButton {
                 required property var modelData
                 Layout.fillWidth: true
@@ -41,14 +43,7 @@ Page {
                 text: Look.t(modelData.key)
                 font.pixelSize: 18
                 font.capitalization: Font.MixedCase
-                onClicked: {
-                    if (modelData.key === "musicsettings_now_playing")
-                        home.openNowPlaying()
-                    else if (modelData.key === "power")
-                        App.powerMenuRequested()
-                    else
-                        home.openPage(modelData.page, { title: Look.t(modelData.key) })
-                }
+                onClicked: home.openPage(modelData.page, {})
             }
         }
     }

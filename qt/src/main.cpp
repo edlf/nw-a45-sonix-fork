@@ -6,6 +6,7 @@
 // step is where it is; the ones here say what differs.
 
 #include "app.h"
+#include "registry.h"
 #include "artprovider.h"
 #include "library.h"
 #include "librarymodel.h"
@@ -211,6 +212,7 @@ int main(int argc, char **argv)
 	qmlRegisterSingletonInstance("Sonix.Backend", 1, 0, "Config", Settings::instance());
 	qmlRegisterSingletonInstance("Sonix.Backend", 1, 0, "Tr", Translator::instance());
 	qmlRegisterType<LibraryModel>("Sonix.Backend", 1, 0, "LibraryModel");
+	sonix::run_qml_registrations();
 	QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); },
 			 Qt::QueuedConnection);
 	engine.loadFromModule("Sonix", "Main");

@@ -47,21 +47,10 @@ target_link_libraries(sonixbackend PUBLIC PkgConfig::BACKEND Threads::Threads m 
 # --- The interface -------------------------------------------------------------
 qt_standard_project_setup(REQUIRES 6.5)
 
-qt_add_executable(sonix-qt
-    src/main.cpp
-    src/app.cpp src/app.h
-    src/uihooks.cpp
-    src/display.cpp
-    src/screenshot.cpp
-    src/services.cpp src/services.h
-    src/player.cpp src/player.h
-    src/library.cpp src/library.h
-    src/librarymodel.cpp src/librarymodel.h
-    src/settings.cpp src/settings.h
-    src/status.cpp src/status.h
-    src/artprovider.cpp src/artprovider.h
-    src/translator.cpp src/translator.h
-)
+# Every source in src/: a page group adds its objects as files of its own
+# (registering them with SONIX_QML_REGISTER, see src/registry.h).
+file(GLOB APP_SRCS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/*.h)
+qt_add_executable(sonix-qt ${APP_SRCS})
 
 file(GLOB QML_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS qml/*.qml)
 set_source_files_properties(qml/Look.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
