@@ -133,12 +133,12 @@ Page {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
-                    Label { Layout.fillWidth: true; text: row.name; font.pixelSize: 17; elide: Text.ElideRight }
+                    Label { Layout.fillWidth: true; text: row.name; font.pixelSize: Look.menuFont; elide: Text.ElideRight }
                     Label {
                         Layout.fillWidth: true
                         visible: !row.people && text !== ""
                         text: row.subtitle
-                        font.pixelSize: 14
+                        font.pixelSize: Look.menuSub
                         color: Look.dim
                         elide: Text.ElideRight
                     }

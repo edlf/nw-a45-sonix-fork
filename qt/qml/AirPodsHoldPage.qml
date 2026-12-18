@@ -17,7 +17,8 @@ Page {
     component Mode: SwitchDelegate {
         property int bit
         Layout.fillWidth: true
-        font.pixelSize: 17
+        font.pixelSize: Look.menuFont
+        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
         checked: (AirPods.cycle & bit) !== 0
         onToggled: {
             AirPods.setCycleMode(bit, checked)

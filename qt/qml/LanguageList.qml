@@ -16,13 +16,13 @@ ListView {
         required property var modelData
         width: list.width
         height: Look.rowHeight
-        font.pixelSize: 17
+        font.pixelSize: Look.menuFont
         text: modelData.label
         contentItem: RowLayout {
             Label {
                 Layout.fillWidth: true
                 text: modelData.label
-                font.pixelSize: 17
+                font.pixelSize: Look.menuFont
                 elide: Text.ElideRight
             }
             IconImage {

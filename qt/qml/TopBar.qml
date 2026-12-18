@@ -7,8 +7,7 @@ import Sonix.Backend
 
 // The status bar and the page's title: back, title, then the clock, what the
 // sound goes out of, the radios, the volume and the battery. A drag down from
-// anywhere on the bar pulls the control centre in (ShellOverlays.qml), the
-// handle under it says so.
+// anywhere on the bar pulls the control centre in (ShellOverlays.qml).
 ToolBar {
     id: bar
     property bool canGoBack: false
@@ -110,17 +109,5 @@ ToolBar {
             color: Status.volume > Look.volumeWarn ? Look.warn : Material.foreground
         }
         BatteryIcon {}
-    }
-
-    // The handle: a short line under the clock.
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 3
-        width: 36
-        height: 4
-        radius: 2
-        color: Look.dim
-        opacity: 0.6
     }
 }

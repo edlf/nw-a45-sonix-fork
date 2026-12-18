@@ -12,7 +12,7 @@ Button {
     background: Rectangle {
         implicitWidth: 64
         implicitHeight: 48
-        radius: 12
+        radius: 0
         color: control.highlighted ? control.Material.accentColor
              : control.down ? "#34343e" : "#24242c"
         opacity: control.enabled ? 1 : 0.5

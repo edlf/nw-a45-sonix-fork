@@ -76,14 +76,14 @@ Item {
     }
     function dragEnd() {
         // A flick decides by its direction; a slow drag by how far it got
-        // (180 px is a quarter of the shorter panel).
+        // (180 px is a quarter of the shorter panel, 120 to put it away).
         var travelled = offset - dragFrom
-        if (Math.abs(lastDy) >= 40 && Math.abs(velocity) >= 500)
+        if (Math.abs(lastDy) >= 24 && Math.abs(velocity) >= 400)
             velocity > 0 ? open() : close()
         else if (dragFrom < -height / 2)
             travelled >= 180 ? open() : close()
         else
-            -travelled >= 180 ? close() : open()
+            -travelled >= 120 ? close() : open()
     }
 
     // A page from a hold: the sheet goes away first.
@@ -110,35 +110,51 @@ Item {
     }
 
     // The upward half of the gesture, from anywhere on the sheet; a drag down
-    // on it stretches the card when there is more to show.
+    // on it stretches the card when there is more to show. A handler on the
+    // sheet itself and not a MouseArea under the cards: it sees the presses
+    // that start on a button, the slider or the transport too, and takes them
+    // over once the finger moves up or down, so the sheet closes wherever it
+    // is pushed. A tap still goes to what is under the finger.
+    // In the window's coordinates: the sheet moves under the finger.
+    DragHandler {
+        id: closeDrag
+        target: null
+        xAxis.enabled: false
+        property bool moving: false
+        property real startY: 0
+        readonly property real dy: centroid.scenePosition.y - startY
+        onActiveChanged: {
+            if (active) {
+                var down = centroid.scenePosition.y > centroid.scenePressPosition.y
+                // From where the drag took hold, so the sheet does not jump
+                // by the threshold.
+                startY = centroid.scenePosition.y
+                moving = false
+                if (down && controls.extra > 0 && !sheet.expanded) {
+                    sheet.expanded = true
+                    return
+                }
+                if (!down && sheet.expanded) {
+                    sheet.expanded = false
+                    return
+                }
+                moving = sheet.dragBegin()
+                return
+            }
+            if (moving && sheet.offset < 0)
+                sheet.dragEnd()
+            else if (moving)
+                sheet.open()
+            moving = false
+        }
+        onDyChanged: if (active && moving) sheet.dragUpdate(Math.min(0, dy))
+    }
+    // The sheet's own presses stop here, short of the page under it; the
+    // handler above still sees them.
     MouseArea {
         y: Look.barHeight
         width: parent.width
         height: parent.height - Look.barHeight
-        property real startY: 0
-        property bool moving: false
-        // In the window's coordinates: the sheet moves under the finger.
-        function sceneY(mouse) { return mapToItem(null, mouse.x, mouse.y).y }
-        onPressed: (mouse) => { startY = sceneY(mouse); moving = false }
-        onPositionChanged: (mouse) => {
-            var dy = sceneY(mouse) - startY
-            if (!moving && Math.abs(dy) > 12) {
-                moving = true
-                if (dy > 0 && controls.extra > 0 && !sheet.expanded) {
-                    sheet.expanded = true
-                    return
-                }
-                if (dy < 0 && sheet.expanded) {
-                    sheet.expanded = false
-                    return
-                }
-                sheet.dragBegin()
-                startY = sceneY(mouse)
-            }
-            if (moving)
-                sheet.dragUpdate(Math.min(0, sceneY(mouse) - startY))
-        }
-        onReleased: if (moving && sheet.offset < 0) sheet.dragEnd()
     }
 
     readonly property int cardW: width - 2 * Look.pad
@@ -157,7 +173,7 @@ Item {
         readonly property int extraH: Math.ceil(extra / 4) * (88 + 14)
         height: sheet.cardH + (extra > 0 ? 24 : 0) + (sheet.expanded ? extraH : 0)
         Behavior on height { NumberAnimation { duration: 160 } }
-        radius: 16
+        radius: 0
         color: Appearance.surface
         clip: true
 
@@ -179,7 +195,7 @@ Item {
                     readonly property bool held: QuickPanel.rev >= 0 && QuickPanel.isHeld(button)
                     width: 88
                     height: 88
-                    radius: 44
+                    radius: 0
                     color: on ? Material.accent : area.pressed ? Appearance.surfacePressed : Qt.darker(Appearance.surfacePressed, Appearance.dark ? 0.85 : 1.05)
                     opacity: held ? 0.4 : 1
                     IconImage {
@@ -269,7 +285,7 @@ Item {
         y: sheet.cardTop + sheet.cardH + (controls.extra > 0 ? 24 : 0) + 16
         width: sheet.cardW
         height: sheet.cardH - (controls.extra > 0 ? 24 : 0)
-        radius: 16
+        radius: 0
         color: Appearance.surface
         // Covered by the stretched card: out of reach, so a tap under it
         // cannot reach the transport.

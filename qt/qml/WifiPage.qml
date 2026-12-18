@@ -68,6 +68,8 @@ Page {
     }
 
     component NetworkRow: ItemDelegate {
+        font.pixelSize: Look.menuFont
+        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
         id: row
         property var net: ({})
         property bool withMenu: false
@@ -147,7 +149,8 @@ Page {
                 SwitchDelegate {
                     Layout.fillWidth: true
                     text: Look.t("wi_fi")
-                    font.pixelSize: 17
+                    font.pixelSize: Look.menuFont
+                    implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
                     checked: Wifi.enabled
                     onToggled: {
                         Wifi.enabled = checked
@@ -168,7 +171,8 @@ Page {
             SwitchDelegate {
                 Layout.fillWidth: true
                 text: Look.t("wifi_keep_on")
-                font.pixelSize: 17
+                font.pixelSize: Look.menuFont
+                implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
                 enabled: Wifi.enabled
                 checked: Wifi.keepOn
                 onToggled: {

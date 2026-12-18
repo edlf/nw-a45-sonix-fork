@@ -56,14 +56,14 @@ Popup {
                     spacing: 12
                     Label {
                         text: modelData.offset
-                        font.pixelSize: 16
+                        font.pixelSize: Look.menuValue
                         font.family: "monospace"
                         color: Look.dim
                     }
                     Label {
                         Layout.fillWidth: true
                         text: Look.t(modelData.places)
-                        font.pixelSize: 17
+                        font.pixelSize: Look.menuFont
                         elide: Text.ElideRight
                     }
                     IconImage {

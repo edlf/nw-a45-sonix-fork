@@ -47,7 +47,8 @@ AudioPage {
         Layout.leftMargin: 8
         Layout.rightMargin: 8
         enabled: !AutoEq.busy
-        font.pixelSize: 17
+        font.pixelSize: Look.menuFont
+        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
         icon.source: Look.icon("search")
         Material.foreground: page.query !== "" ? "white" : Look.dim
         text: page.query !== "" ? page.query : Look.t("peq_autoeq_headphones")

@@ -12,7 +12,8 @@ ItemDelegate {
     signal picked(int index)
 
     Layout.fillWidth: true
-    font.pixelSize: 17
+    font.pixelSize: Look.menuFont
+    implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
 
     contentItem: RowLayout {
         Label {
@@ -26,10 +27,10 @@ ItemDelegate {
             Layout.fillWidth: row.text === ""
             text: row.choices.length > row.current && row.current >= 0 ? row.choices[row.current].label : ""
             color: Material.accent
-            font.pixelSize: 16
+            font.pixelSize: Look.menuValue
             horizontalAlignment: Text.AlignRight
         }
-        Image { source: Look.icon("chevron-down"); sourceSize: Qt.size(18, 18); opacity: 0.6 }
+        Image { source: Look.icon("chevron-down"); sourceSize: Qt.size(24, 24); opacity: 0.6 }
     }
 
     onClicked: menu.popup(row, row.width - menu.width, row.height)

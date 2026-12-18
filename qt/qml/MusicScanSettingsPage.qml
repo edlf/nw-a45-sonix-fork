@@ -20,7 +20,8 @@ Page {
 
     component Toggle: SwitchDelegate {
         Layout.fillWidth: true
-        font.pixelSize: 17
+        font.pixelSize: Look.menuFont
+        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
     }
     component Note: Label {
         Layout.fillWidth: true
@@ -33,7 +34,8 @@ Page {
     }
     component Action: ItemDelegate {
         Layout.fillWidth: true
-        font.pixelSize: 17
+        font.pixelSize: Look.menuFont
+        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
     }
 
     // The separators, as pills: any number at once.
@@ -102,7 +104,8 @@ Page {
             ItemDelegate {
                 visible: Library.splitArtists
                 Layout.fillWidth: true
-                font.pixelSize: 17
+                font.pixelSize: Look.menuFont
+                implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
                 text: Look.t("musicsettings_unsplit_artists")
                 onClicked: window.open("MusicArtistExceptionsPage.qml", {})
             }

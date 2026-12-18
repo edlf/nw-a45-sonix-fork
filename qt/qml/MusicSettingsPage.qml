@@ -25,7 +25,8 @@ Page {
     component Link: ItemDelegate {
         property string page
         Layout.fillWidth: true
-        font.pixelSize: 18
+        font.pixelSize: Look.menuFont
+        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
         contentItem: RowLayout {
             Label { Layout.fillWidth: true; text: parent.parent.text; font: parent.parent.font }
             IconImage { color: Material.foreground; source: Look.icon("chevron-right"); sourceSize: Qt.size(20, 20); opacity: 0.5 }

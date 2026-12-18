@@ -6,8 +6,15 @@ import Sonix.Backend
 // key that follows a change of language (it reads Tr.rev, so a binding that
 // calls it is evaluated again when the language changes).
 QtObject {
-    readonly property int rowHeight: 64
-    readonly property int artSize: 48
+    // The list rows (tracks, albums, files) and the menu rows (settings and
+    // the like): the sizes a finger finds on the 480x800 panel.
+    readonly property int rowHeight: 96
+    readonly property int menuRow: 72
+    readonly property int menuFont: 21
+    readonly property int menuValue: 19
+    readonly property int menuSub: 16
+    readonly property int menuGlyph: 30
+    readonly property int artSize: 72
     readonly property int pad: 16
     readonly property int barHeight: 44
     readonly property color dim: Appearance.dim

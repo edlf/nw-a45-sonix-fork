@@ -173,7 +173,7 @@ Page {
                 Label {
                     Layout.fillWidth: true
                     text: row.name
-                    font.pixelSize: 17
+                    font.pixelSize: Look.menuFont
                     elide: Text.ElideRight
                     color: row.playing ? Material.accent : Material.foreground
                 }

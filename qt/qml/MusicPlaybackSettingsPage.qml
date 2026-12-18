@@ -15,7 +15,8 @@ Page {
 
     component Toggle: SwitchDelegate {
         Layout.fillWidth: true
-        font.pixelSize: 17
+        font.pixelSize: Look.menuFont
+        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
     }
     component Note: Label {
         Layout.fillWidth: true

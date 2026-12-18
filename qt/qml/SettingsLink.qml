@@ -14,14 +14,15 @@ ItemDelegate {
     property bool info: false
 
     Layout.fillWidth: true
-    font.pixelSize: 17
+    font.pixelSize: Look.menuFont
+    implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
 
     contentItem: RowLayout {
         spacing: 12
         IconImage {
             visible: row.glyph !== ""
             source: row.glyph !== "" ? Look.icon(row.glyph) : ""
-            sourceSize: Qt.size(22, 22)
+            sourceSize: Qt.size(Look.menuGlyph, Look.menuGlyph)
             color: row.Material.foreground
         }
         Label {
@@ -35,14 +36,14 @@ ItemDelegate {
             Layout.maximumWidth: row.width * 0.55
             text: row.value
             color: row.info ? Look.dim : Material.accent
-            font.pixelSize: 16
+            font.pixelSize: Look.menuValue
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignRight
         }
         IconImage {
             visible: !row.info
             source: Look.icon("chevron-right")
-            sourceSize: Qt.size(18, 18)
+            sourceSize: Qt.size(24, 24)
             color: Look.dim
         }
     }

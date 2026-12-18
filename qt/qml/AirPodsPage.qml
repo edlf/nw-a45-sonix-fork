@@ -211,7 +211,8 @@ Page {
                 Layout.fillWidth: true
                 visible: AirPods.hasPressHold
                 text: Look.t("airpods_press_and_hold")
-                font.pixelSize: 17
+                font.pixelSize: Look.menuFont
+                implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
                 onClicked: window.open("AirPodsHoldPage.qml", {})
             }
         }

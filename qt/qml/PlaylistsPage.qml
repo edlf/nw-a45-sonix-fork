@@ -125,13 +125,13 @@ Page {
                     Label {
                         Layout.fillWidth: true
                         text: row.modelData.name
-                        font.pixelSize: 17
+                        font.pixelSize: Look.menuFont
                         elide: Text.ElideRight
                     }
                     Label {
                         text: Look.t(row.modelData.count === 1 ? "playlist_track_2" : "playlist_tracks")
                               .replace("%d", row.modelData.count)
-                        font.pixelSize: 14
+                        font.pixelSize: Look.menuSub
                         color: Look.dim
                     }
                 }

@@ -25,6 +25,7 @@ ApplicationWindow {
     }
 
     footer: MiniPlayer {
+        id: miniPlayer
         visible: Player.hasTrack && !Player.receiverActive
                  && !(stack.currentItem && stack.currentItem.isNowPlaying === true)
         onOpen: window.openNowPlaying()
@@ -110,6 +111,8 @@ ApplicationWindow {
         id: stack
         anchors.fill: parent
         initialItem: HomePage {
+            // The tiles keep their place when the mini player comes and goes.
+            reserve: miniPlayer.visible ? 0 : miniPlayer.height
             onOpenPage: (url, props) => window.open(url, props)
             onOpenNowPlaying: window.openNowPlaying()
         }

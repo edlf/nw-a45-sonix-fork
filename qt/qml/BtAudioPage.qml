@@ -49,7 +49,8 @@ Page {
         property string value
         property bool chevron: true
         Layout.fillWidth: true
-        font.pixelSize: 17
+        font.pixelSize: Look.menuFont
+        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
         contentItem: RowLayout {
             spacing: 10
             Label {
@@ -77,7 +78,7 @@ Page {
 
     component Toggle: SwitchDelegate {
         Layout.fillWidth: true
-        font.pixelSize: 17
+        font.pixelSize: Look.menuFont
     }
 
     Flickable {
@@ -103,7 +104,8 @@ Page {
                 id: airpodsRow
                 Layout.fillWidth: true
                 visible: AirPods.present
-                font.pixelSize: 17
+                font.pixelSize: Look.menuFont
+                implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
                 contentItem: RowLayout {
                     spacing: 10
                     Label {

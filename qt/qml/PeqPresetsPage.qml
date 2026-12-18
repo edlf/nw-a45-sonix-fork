@@ -14,7 +14,8 @@ AudioPage {
 
     ItemDelegate {
         Layout.fillWidth: true
-        font.pixelSize: 17
+        font.pixelSize: Look.menuFont
+        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
         text: Look.t("save_preset")
         icon.source: Look.icon("plus")
         onClicked: window.askText({ title: Look.t("preset_name"), placeholder: Look.t("name"), maxLength: 100 },

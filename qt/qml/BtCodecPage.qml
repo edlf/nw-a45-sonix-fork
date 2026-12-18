@@ -28,7 +28,7 @@ Page {
         text: Bluetooth.audioActive ? Look.t("btaudio_no_codecs") : Look.t("btaudio_no_device")
         wrapMode: Text.Wrap
         color: Look.dim
-        font.pixelSize: 17
+        font.pixelSize: Look.menuFont
     }
 
     ListView {
@@ -41,14 +41,14 @@ Page {
             required property var modelData
             width: ListView.view.width
             height: Look.rowHeight
-            font.pixelSize: 17
+            font.pixelSize: Look.menuFont
             contentItem: RowLayout {
                 Label { Layout.fillWidth: true; text: row.modelData.label; font: row.font }
                 Label {
                     visible: row.modelData.inUse
                     text: Look.t("in_use")
                     color: row.Material.accent
-                    font.pixelSize: 15
+                    font.pixelSize: Look.menuSub
                 }
             }
             onClicked: {

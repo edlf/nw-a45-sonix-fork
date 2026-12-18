@@ -61,7 +61,8 @@ Page {
                 Layout.fillHeight: true
                 icon.source: Look.icon("search")
                 text: Look.t("search")
-                font.pixelSize: 18
+                font.pixelSize: Look.menuFont
+                implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
                 Material.foreground: Look.dim
                 onClicked: window.open("SearchPage.qml", {})
             }

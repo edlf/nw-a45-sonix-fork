@@ -567,7 +567,7 @@ Page {
                     text: row.trackNo > 0 ? row.trackNo : ""
                     horizontalAlignment: Text.AlignRight
                     color: row.playing ? Material.accent : Look.dim
-                    font.pixelSize: 17
+                    font.pixelSize: Look.menuFont
                 }
                 Rectangle {
                     Layout.preferredWidth: Look.artSize
@@ -597,7 +597,7 @@ Page {
                     Label {
                         Layout.fillWidth: true
                         text: row.name
-                        font.pixelSize: 17
+                        font.pixelSize: Look.menuFont
                         elide: Text.ElideRight
                         color: row.playing ? Material.accent : Material.foreground
                     }
@@ -613,7 +613,7 @@ Page {
                             Layout.fillWidth: true
                             visible: text !== ""
                             text: row.shownArtist
-                            font.pixelSize: 14
+                            font.pixelSize: Look.menuSub
                             color: Look.dim
                             elide: Text.ElideRight
                         }
@@ -623,7 +623,7 @@ Page {
                     visible: page.isTracks && row.duration !== "" && !page.selecting && !page.reordering
                     text: row.duration
                     color: Look.dim
-                    font.pixelSize: 14
+                    font.pixelSize: Look.menuSub
                 }
                 IconImage {
                     color: Material.foreground

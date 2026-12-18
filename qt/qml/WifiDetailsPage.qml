@@ -41,11 +41,11 @@ Page {
                 anchors.leftMargin: Look.pad
                 anchors.rightMargin: Look.pad
                 spacing: 12
-                Label { text: Look.t(modelData.key); font.pixelSize: 17 }
+                Label { text: Look.t(modelData.key); font.pixelSize: Look.menuFont }
                 Label {
                     Layout.fillWidth: true
                     text: modelData.value
-                    font.pixelSize: 16
+                    font.pixelSize: Look.menuValue
                     color: Look.dim
                     horizontalAlignment: Text.AlignRight
                     elide: Text.ElideRight

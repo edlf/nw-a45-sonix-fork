@@ -12,7 +12,8 @@ ItemDelegate {
     property string value: ""
 
     Layout.fillWidth: true
-    font.pixelSize: 17
+    font.pixelSize: Look.menuFont
+    implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
 
     contentItem: RowLayout {
         spacing: 8
@@ -26,7 +27,7 @@ ItemDelegate {
             visible: row.value !== ""
             text: row.value
             color: Material.accent
-            font.pixelSize: 16
+            font.pixelSize: Look.menuValue
         }
         IconImage {
             source: Look.icon("chevron-right")

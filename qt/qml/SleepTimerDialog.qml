@@ -32,7 +32,8 @@ Dialog {
         SwitchDelegate {
             Layout.fillWidth: true
             text: Look.t("sleep_timer")
-            font.pixelSize: 17
+            font.pixelSize: Look.menuFont
+            implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
             checked: Player.sleepEnabled
             onToggled: Player.sleepEnabled = checked
         }

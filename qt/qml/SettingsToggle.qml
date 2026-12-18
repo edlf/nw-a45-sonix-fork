@@ -9,7 +9,8 @@ SwitchDelegate {
     property string subtitle: ""
 
     Layout.fillWidth: true
-    font.pixelSize: 17
+    font.pixelSize: Look.menuFont
+    implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
 
     contentItem: ColumnLayout {
         spacing: 2
@@ -26,7 +27,7 @@ SwitchDelegate {
             visible: row.subtitle !== ""
             text: row.subtitle
             color: Look.dim
-            font.pixelSize: 14
+            font.pixelSize: Look.menuSub
             wrapMode: Text.WrapAnywhere
         }
     }

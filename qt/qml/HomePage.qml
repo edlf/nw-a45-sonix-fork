@@ -8,6 +8,10 @@ import Sonix.Backend
 Page {
     id: home
 
+    // The room the mini player would take, while it is hidden: the tiles are
+    // laid out as if it were there, so they do not move when it appears.
+    property real reserve: 0
+
     signal openPage(string url, var props)
     signal openNowPlaying()
 
@@ -16,6 +20,7 @@ Page {
     GridLayout {
         anchors.fill: parent
         anchors.margins: Look.pad
+        anchors.bottomMargin: Look.pad + home.reserve
         columns: 2
         uniformCellWidths: true
         uniformCellHeights: true

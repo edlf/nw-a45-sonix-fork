@@ -40,7 +40,8 @@ AudioPage {
     }
     ItemDelegate {
         Layout.fillWidth: true
-        font.pixelSize: 17
+        font.pixelSize: Look.menuFont
+        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
         text: Look.t("reset")
         icon.source: Look.icon("reset")
         onClicked: Sound.resetDacEq()

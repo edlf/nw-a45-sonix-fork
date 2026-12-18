@@ -148,7 +148,7 @@ Page {
             id: row
             property var d: parent ? parent.modelData : ({})
             readonly property bool isPaired: d.kind === "paired"
-            height: 68
+            height: Look.menuRow + 16
             leftPadding: Look.pad
             rightPadding: isPaired ? 4 : Look.pad
             contentItem: RowLayout {
@@ -209,7 +209,8 @@ Page {
                 SwitchDelegate {
                     Layout.fillWidth: true
                     text: Look.t("bluetooth")
-                    font.pixelSize: 17
+                    font.pixelSize: Look.menuFont
+                    implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
                     checked: Bluetooth.enabled
                     onToggled: {
                         Bluetooth.enabled = checked
