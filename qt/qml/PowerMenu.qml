@@ -11,6 +11,9 @@ Dialog {
     anchors.centerIn: parent
     width: parent.width - 40
     modal: true
+    // No shadow: Material draws it through a layer, an extra render pass.
+    Material.elevation: 0
+    Overlay.modal: Rectangle { color: "#b0000000" }
     title: Look.t("power")
     standardButtons: Dialog.Cancel
     onOpened: App.holdScreen(true)

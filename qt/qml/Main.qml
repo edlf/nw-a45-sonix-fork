@@ -35,12 +35,21 @@ ApplicationWindow {
 
     // The host build's SONIX_SHOT_PAGE.
     function openShot(page) {
-        if (page === "nowplaying")
+        if (page === "scan")
+            Library.scan()
+        else if (page === "nowplaying")
             openNowPlaying()
         else if (page === "power")
             powerMenu.open()
         else if (page.startsWith("list:"))
             open("ListPage.qml", { title: page, kind: parseInt(page.substring(5)) })
+        else if (page.startsWith("play:")) {
+            Player.shuffleAll()
+            if (page !== "play:mini")
+                openNowPlaying()
+            else
+                open("MusicPage.qml", {})
+        }
         else
             open(page + ".qml", {})
     }

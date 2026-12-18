@@ -39,7 +39,7 @@ Page {
                 Layout.fillWidth: true
                 Layout.margins: Look.pad
                 spacing: 12
-                Button {
+                SolidButton {
                     Layout.fillWidth: true
                     icon.source: Look.icon("shuffle")
                     display: AbstractButton.IconOnly
@@ -47,7 +47,7 @@ Page {
                     highlighted: true
                     onClicked: if (Player.shuffleAll()) window.openNowPlaying()
                 }
-                Button {
+                SolidButton {
                     Layout.fillWidth: true
                     icon.source: Look.icon(Library.scanning ? "loader-circle" : "database-search")
                     text: Library.scanning ? Library.scanFound + "" : Look.t("scan")

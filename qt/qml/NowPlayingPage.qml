@@ -27,7 +27,7 @@ Page {
             fillMode: Image.PreserveAspectCrop
             Rectangle {
                 anchors.fill: parent
-                visible: cover.status !== Image.Ready
+                visible: cover.status !== Image.Ready || cover.implicitWidth <= 1
                 color: "#26262e"
                 radius: 8
                 Image {
@@ -95,10 +95,17 @@ Page {
                 onClicked: Player.previous()
             }
             RoundButton {
+                id: play
                 implicitWidth: 76; implicitHeight: 76
                 icon.source: Look.icon(Player.playing ? "pause" : "play")
                 icon.width: 36; icon.height: 36
-                highlighted: true
+                icon.color: "black"
+                // A plain disc: Material's raised round button draws a shadow
+                // through a layer.
+                background: Rectangle {
+                    radius: width / 2
+                    color: play.down ? Qt.darker(play.Material.accentColor, 1.2) : play.Material.accentColor
+                }
                 onClicked: Player.playPause()
             }
             RoundButton {

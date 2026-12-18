@@ -17,6 +17,8 @@ Page {
         anchors.fill: parent
         anchors.margins: Look.pad
         columns: 2
+        uniformCellWidths: true
+        uniformCellHeights: true
         rowSpacing: 12
         columnSpacing: 12
 
@@ -27,12 +29,11 @@ Page {
                 { key: "settings", icon: "music-settings", page: "SettingsPage.qml" },
                 { key: "power", icon: "power-off", page: "" },
             ]
-            delegate: Button {
+            delegate: SolidButton {
                 required property var modelData
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.maximumHeight: 160
-                flat: false
                 display: AbstractButton.TextUnderIcon
                 icon.source: Look.icon(modelData.icon)
                 icon.width: 40

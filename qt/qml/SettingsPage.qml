@@ -24,24 +24,6 @@ Page {
         font.pixelSize: 17
     }
 
-    component Choice: RowLayout {
-        id: choice
-        property string label
-        property var choices: []
-        property int current: 0
-        signal picked(int index)
-        Layout.fillWidth: true
-        Layout.leftMargin: Look.pad
-        Layout.rightMargin: Look.pad
-        Label { text: choice.label; font.pixelSize: 17; Layout.fillWidth: true; wrapMode: Text.Wrap }
-        ComboBox {
-            Layout.preferredWidth: 170
-            model: choice.choices.map(c => Look.t(c.label))
-            currentIndex: choice.current
-            onActivated: (i) => choice.picked(i)
-        }
-    }
-
     Flickable {
         anchors.fill: parent
         contentHeight: column.implicitHeight + 40
@@ -71,9 +53,9 @@ Page {
                 }
                 Label { text: Math.round(brightness.value * 100 / brightness.to) + "%" }
             }
-            Choice {
-                label: Look.t("power_screen_off")
-                choices: Config.screenOffChoices
+            ChoiceRow {
+                text: Look.t("power_screen_off")
+                choices: Config.screenOffChoices.map(c => ({ label: Look.t(c.label) }))
                 current: Config.screenOff
                 onPicked: (i) => Config.screenOff = i
             }
@@ -116,10 +98,9 @@ Page {
                 checked: Config.autoOff
                 onToggled: Config.autoOff = checked
             }
-            Choice {
+            ChoiceRow {
                 visible: Config.autoOff
-                label: ""
-                choices: Config.autoOffChoices
+                choices: Config.autoOffChoices.map(c => ({ label: Look.t(c.label) }))
                 current: Config.autoOffTime
                 onPicked: (i) => Config.autoOffTime = i
             }
@@ -128,10 +109,9 @@ Page {
                 checked: Config.standby
                 onToggled: Config.standby = checked
             }
-            Choice {
+            ChoiceRow {
                 visible: Config.standby
-                label: ""
-                choices: Config.standbyChoices
+                choices: Config.standbyChoices.map(c => ({ label: Look.t(c.label) }))
                 current: Config.standbyTime
                 onPicked: (i) => Config.standbyTime = i
             }
@@ -160,19 +140,11 @@ Page {
             }
 
             Section { text: Look.t("system") }
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: Look.pad
-                Layout.rightMargin: Look.pad
-                Label { text: Look.t("language"); font.pixelSize: 17; Layout.fillWidth: true }
-                ComboBox {
-                    Layout.preferredWidth: 190
-                    model: Config.languages
-                    textRole: "label"
-                    valueRole: "name"
-                    Component.onCompleted: currentIndex = indexOfValue(Config.language)
-                    onActivated: Config.setLanguage(currentValue)
-                }
+            ChoiceRow {
+                text: Look.t("language")
+                choices: Config.languages
+                current: Config.languages.findIndex(l => l.name === Config.language)
+                onPicked: (i) => Config.setLanguage(Config.languages[i].name)
             }
             RowLayout {
                 Layout.fillWidth: true

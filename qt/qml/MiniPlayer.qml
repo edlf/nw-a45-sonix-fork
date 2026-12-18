@@ -29,13 +29,24 @@ ToolBar {
         anchors.leftMargin: 8
         anchors.rightMargin: 4
         spacing: 10
-        Image {
+        Rectangle {
             Layout.preferredWidth: 48
             Layout.preferredHeight: 48
-            source: Player.artSource
-            sourceSize: Qt.size(96, 96)
-            asynchronous: true
-            fillMode: Image.PreserveAspectCrop
+            color: "#26262e"
+            radius: 4
+            Image {
+                anchors.centerIn: parent
+                source: Look.icon("music-note")
+                sourceSize: Qt.size(22, 22)
+                opacity: 0.5
+            }
+            Image {
+                anchors.fill: parent
+                source: Player.artSource
+                sourceSize: Qt.size(96, 96)
+                asynchronous: true
+                fillMode: Image.PreserveAspectCrop
+            }
         }
         ColumnLayout {
             Layout.fillWidth: true

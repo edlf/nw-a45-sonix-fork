@@ -2,6 +2,8 @@
 
 #include <QCryptographicHash>
 #include <QDir>
+#include <QMutex>
+#include <QSet>
 #include <QFileInfo>
 #include <QImageReader>
 #include <QBuffer>
@@ -74,8 +76,32 @@ static QImage decode(const albumart_t &art, const QSize &want)
 	return img;
 }
 
+// What stands for "no picture": transparent, so the placeholder under the
+// image shows. (A null image makes Qt warn for every row without a cover.)
+static QImage none()
+{
+	QImage img(1, 1, QImage::Format_ARGB32_Premultiplied);
+	img.fill(Qt::transparent);
+	return img;
+}
+
+// Tracks and folders that turned out to have no picture, by request id (the
+// id carries the library revision, so a rescan asks again): scrolling back
+// over them must not read their tags again. Image requests come from Qt's
+// loader threads.
+static QMutex missLock;
+static QSet<QString> misses;
+
 QImage ArtProvider::requestImage(const QString &id, QSize *size, const QSize &requestedSize)
 {
+	{
+		QMutexLocker l(&missLock);
+		if (misses.contains(id)) {
+			if (size)
+				*size = QSize(1, 1);
+			return none();
+		}
+	}
 	QString path = QUrl::fromPercentEncoding(id.section(QLatin1Char('#'), 0, 0).toLatin1());
 	const QSize want = requestedSize.isValid() ? requestedSize : QSize(480, 480);
 
@@ -102,9 +128,13 @@ QImage ArtProvider::requestImage(const QString &id, QSize *size, const QSize &re
 		albumart_free(&art);
 	}
 	if (img.isNull()) {
+		QMutexLocker l(&missLock);
+		if (misses.size() > 4096)
+			misses.clear();
+		misses.insert(id);
 		if (size)
-			*size = QSize();
-		return img;
+			*size = QSize(1, 1);
+		return none();
 	}
 	if (img.width() > want.width() || img.height() > want.height())
 		img = img.scaled(want, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);

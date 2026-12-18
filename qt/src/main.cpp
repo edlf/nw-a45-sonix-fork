@@ -20,7 +20,6 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QQuickStyle>
 #include <QQuickWindow>
 #include <QStandardPaths>
 #include <QTimer>
@@ -140,7 +139,8 @@ static void setup_platform()
 	qputenv("QT_QPA_EGLFS_DISABLE_INPUT", "1");
 	if (const char *touch = panel_touch_device())
 		qputenv("QT_QPA_GENERIC_PLUGINS", QByteArray("evdevtouch:") + touch);
-	qputenv("QT_QPA_FONTDIR", SONIX_RESOURCE_DIR "/fonts");
+	if (qgetenv("QT_QPA_FONTDIR").isEmpty())
+		qputenv("QT_QPA_FONTDIR", SONIX_RESOURCE_DIR "/fonts");
 	// The display is the card with connectors; lima's render-only card has
 	// none.
 	if (qgetenv("QT_QPA_EGLFS_KMS_CONFIG").isEmpty()) {
@@ -189,8 +189,11 @@ int main(int argc, char **argv)
 	sysinfo_load();
 
 	setup_platform();
+	// The controls' style. Not through QQuickStyle: linking Qt Quick
+	// Controls' library embeds its module description, and the engine then
+	// looks for the module's plugin in the resources instead of on disk.
+	qputenv("QT_QUICK_CONTROLS_STYLE", "Material");
 	QGuiApplication app(argc, argv);
-	QQuickStyle::setStyle(QStringLiteral("Material"));
 
 	App *ui = App::instance();
 #ifdef SONIX_HOST
@@ -239,7 +242,11 @@ int main(int argc, char **argv)
 	logging_attach_sd(storage_sd_root());
 	btlog_card_attach(storage_sd_root());
 	logging_report_previous_run();
-	const QString cardRoot = QString::fromUtf8(storage_sd_root() ? storage_sd_root() : "");
+	// SONIX_SD_ROOT: another folder as the card, for running the device build
+	// under qemu-arm on a PC.
+	const QString cardRoot = !qgetenv("SONIX_SD_ROOT").isEmpty()
+		? QString::fromUtf8(qgetenv("SONIX_SD_ROOT"))
+		: QString::fromUtf8(storage_sd_root() ? storage_sd_root() : "");
 #endif
 	ui->setCardRoot(cardRoot);
 	const QByteArray root = cardRoot.toUtf8();
@@ -355,9 +362,9 @@ int main(int argc, char **argv)
 	lock_code_pages_in_background();
 #endif
 
-#ifdef SONIX_HOST
 	// SONIX_SHOT=<file.png> [SONIX_SHOT_PAGE=<page>]: open that page, render
-	// it to the file and quit -- to look at the interface without the device.
+	// it to the file and quit -- to look at the interface without the device
+	// (the ARM build under qemu-arm with QT_QPA_PLATFORM=offscreen).
 	const QByteArray shot = qgetenv("SONIX_SHOT");
 	if (!shot.isEmpty()) {
 		const QString page = QString::fromUtf8(qgetenv("SONIX_SHOT_PAGE"));
@@ -365,7 +372,8 @@ int main(int argc, char **argv)
 			if (!page.isEmpty())
 				QMetaObject::invokeMethod(window, "openShot", Q_ARG(QVariant, page));
 		});
-		QTimer::singleShot(2500, window, [window, shot] {
+		const int delay = qEnvironmentVariableIntValue("SONIX_SHOT_DELAY");
+		QTimer::singleShot(delay > 0 ? delay : 2500, window, [window, shot] {
 			const QImage img = window->grabWindow();
 			const bool ok = img.save(QString::fromUtf8(shot));
 			fprintf(stderr, "shot: %dx%d -> %s: %s\n", img.width(), img.height(), shot.constData(),
@@ -373,7 +381,6 @@ int main(int argc, char **argv)
 			QCoreApplication::quit();
 		});
 	}
-#endif
 
 	printf("Entering main event loop...\n");
 	const int rc = app.exec();

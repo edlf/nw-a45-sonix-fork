@@ -50,25 +50,26 @@ Page {
 
             contentItem: RowLayout {
                 spacing: 12
-                Image {
+                // The placeholder under the picture: a row without a cover
+                // gets a transparent picture and the placeholder shows.
+                Rectangle {
                     Layout.preferredWidth: Look.artSize
                     Layout.preferredHeight: Look.artSize
-                    source: row.art
-                    sourceSize: Qt.size(Look.artSize * 2, Look.artSize * 2)
-                    asynchronous: true
-                    fillMode: Image.PreserveAspectCrop
                     visible: page.kind !== 4 && page.kind !== 7
-                    Rectangle {
+                    color: "#26262e"
+                    radius: 4
+                    Image {
+                        anchors.centerIn: parent
+                        source: Look.icon(page.isTracks ? "music-note" : page.kind === 2 || page.kind === 3 ? "artist" : "album")
+                        sourceSize: Qt.size(22, 22)
+                        opacity: 0.5
+                    }
+                    Image {
                         anchors.fill: parent
-                        visible: parent.status !== Image.Ready
-                        color: "#26262e"
-                        radius: 4
-                        Image {
-                            anchors.centerIn: parent
-                            source: Look.icon(page.isTracks ? "music-note" : "album")
-                            sourceSize: Qt.size(22, 22)
-                            opacity: 0.5
-                        }
+                        source: row.art
+                        sourceSize: Qt.size(Look.artSize * 2, Look.artSize * 2)
+                        asynchronous: true
+                        fillMode: Image.PreserveAspectCrop
                     }
                 }
                 ColumnLayout {
@@ -112,31 +113,37 @@ Page {
     }
 
     // The index bar: a letter jumps to where its run starts.
-    Column {
+    Item {
         id: letterBar
+        readonly property var letters: ["#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+                                        "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
+        readonly property real step: Math.min(22, height / letters.length)
         visible: libModel.count > 40 && page.filter !== 1
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        width: 22
-        Repeater {
-            model: ["#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
-            delegate: Label {
-                required property string modelData
-                width: letterBar.width
-                height: Math.min(22, (page.height - 20) / 27)
-                text: modelData
-                font.pixelSize: 11
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                color: Look.dim
+        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+        width: 26
+
+        Column {
+            anchors.centerIn: parent
+            Repeater {
+                model: letterBar.letters
+                delegate: Label {
+                    required property string modelData
+                    width: letterBar.width
+                    height: letterBar.step
+                    text: modelData
+                    font.pixelSize: 11
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    color: Look.dim
+                }
             }
         }
         MouseArea {
             anchors.fill: parent
             function jump(y) {
-                var i = Math.max(0, Math.min(26, Math.floor(y / (height / 27))))
-                var letter = i === 0 ? "#" : String.fromCharCode(64 + i)
-                var r = libModel.rowForLetter(letter)
+                var top = (height - letterBar.step * letterBar.letters.length) / 2
+                var i = Math.max(0, Math.min(letterBar.letters.length - 1, Math.floor((y - top) / letterBar.step)))
+                var r = libModel.rowForLetter(letterBar.letters[i])
                 if (r >= 0)
                     list.positionViewAtIndex(r, ListView.Beginning)
             }

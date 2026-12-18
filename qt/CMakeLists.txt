@@ -20,7 +20,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(SONIX_HOST "Build for a PC (no device paths touched)" OFF)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui GuiPrivate Qml Quick QuickControls2 Svg)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui GuiPrivate Qml Quick Svg)
 find_package(PkgConfig REQUIRED)
 
 set(BACKEND_PKGS freetype2 opusfile wavpack openssl fdk-aac sndfile zlib sqlite3 alsa)
@@ -88,7 +88,7 @@ qt_add_resources(sonix-qt icons
 )
 
 target_link_libraries(sonix-qt PRIVATE sonixbackend
-    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Svg Qt6::GuiPrivate)
+    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Svg Qt6::GuiPrivate)
 # On a PC the resource tree is found relative to the working directory, as
 # usr/resource/sonix (src/system/core/respath.h).
 if(SONIX_HOST)
