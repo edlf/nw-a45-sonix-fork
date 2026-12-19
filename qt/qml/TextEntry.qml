@@ -14,6 +14,8 @@ Popup {
     property string placeholder: ""
     property bool password: false
     property int maxLength: 256
+    // The passphrase shown as typed (the eye by the field).
+    property bool revealed: false
     signal entered(string text)
     readonly property alias engine: kbEngine
 
@@ -34,7 +36,7 @@ Popup {
 
     KeyboardEngine {
         id: kbEngine
-        password: entry.password && !reveal.checked
+        password: entry.password && !entry.revealed
         maxLength: entry.maxLength
         onTextChanged: entry.syncField()
     }
@@ -93,7 +95,7 @@ Popup {
                     Layout.fillWidth: true
                     font.pixelSize: 22
                     placeholderText: entry.placeholder
-                    echoMode: entry.password && !reveal.checked ? TextInput.Password : TextInput.Normal
+                    echoMode: entry.password && !entry.revealed ? TextInput.Password : TextInput.Normal
                     maximumLength: entry.maxLength
                     focus: true
                     onCursorPositionChanged: if (!entry.syncing) kbEngine.cursor = cursorPosition
@@ -103,12 +105,16 @@ Popup {
                     }
                     onAccepted: entry.done()
                 }
-                // The passphrase, readable.
-                ToolButton {
-                    id: reveal
+                // The passphrase, readable (made only for one).
+                Loader {
                     visible: entry.password
-                    checkable: true
-                    icon.source: Look.icon(checked ? "eye-off" : "eye")
+                    active: entry.password
+                    sourceComponent: ToolButton {
+                        checkable: true
+                        checked: entry.revealed
+                        onToggled: entry.revealed = checked
+                        icon.source: Look.icon(checked ? "eye-off" : "eye")
+                    }
                 }
             }
         }

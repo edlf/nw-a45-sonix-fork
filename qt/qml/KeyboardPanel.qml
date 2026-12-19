@@ -191,75 +191,82 @@ Rectangle {
     }
 
     // --- T9: the phone keypad, multitap ---
-    ColumnLayout {
+    // This pad and the kana pad are made only when chosen: most never are.
+    Loader {
         anchors.fill: parent
         anchors.margins: 8
-        spacing: panel.gap
-        visible: panel.engine && panel.engine.panel === 1
+        active: panel.engine && panel.engine.panel === 1
+        sourceComponent: t9Pad
+    }
+    Component {
+        id: t9Pad
+        ColumnLayout {
+            spacing: panel.gap
 
-        Repeater {
-            model: 3
-            delegate: RowLayout {
-                id: t9Row
-                required property int index
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: panel.gap
-                Repeater {
-                    model: 3
-                    delegate: KeyboardKey {
-                        required property int index
-                        readonly property int key: t9Row.index * 3 + index
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        text: panel.engine ? panel.engine.t9Caps[key] || "" : ""
-                        fontSize: 18
-                        onClicked: panel.engine.t9Key(key)
+            Repeater {
+                model: 3
+                delegate: RowLayout {
+                    id: t9Row
+                    required property int index
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: panel.gap
+                    Repeater {
+                        model: 3
+                        delegate: KeyboardKey {
+                            required property int index
+                            readonly property int key: t9Row.index * 3 + index
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            text: panel.engine ? panel.engine.t9Caps[key] || "" : ""
+                            fontSize: 18
+                            onClicked: panel.engine.t9Key(key)
+                        }
                     }
                 }
             }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: panel.gap
-            KeyboardKey {
-                id: t9ModeKey
-                Layout.fillHeight: true
-                Layout.preferredWidth: 84
-                text: panel.engine ? panel.engine.t9ModeLabel : ""
-                fontSize: 18
-                onClicked: panel.engine.t9Mode()
-                onHeld: panel.chooseLayout(t9ModeKey)
-            }
-            KeyboardKey {
-                Layout.fillHeight: true
-                Layout.preferredWidth: panel.keyW + 14
-                glyph: panel.engine && panel.engine.caps ? "caps-lock" : "shift"
-                lit: panel.engine && panel.engine.t9ShiftLit
-                onClicked: panel.engine.t9Shift()
-            }
-            KeyboardKey {
-                Layout.fillHeight: true
+            RowLayout {
                 Layout.fillWidth: true
-                glyph: "space"
-                onClicked: panel.engine.t9Space()
-            }
-            KeyboardKey {
                 Layout.fillHeight: true
-                Layout.preferredWidth: panel.keyW + 14
-                glyph: "delete"
-                repeats: true
-                onClicked: panel.engine.deleteKey()
-                onHeld: panel.engine.deleteKey()
-            }
-            KeyboardKey {
-                Layout.fillHeight: true
-                Layout.preferredWidth: 84
-                lit: true
-                text: panel.acceptText
-                fontSize: 18
-                onClicked: panel.acceptKey()
+                spacing: panel.gap
+                KeyboardKey {
+                    id: t9ModeKey
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: 84
+                    text: panel.engine ? panel.engine.t9ModeLabel : ""
+                    fontSize: 18
+                    onClicked: panel.engine.t9Mode()
+                    onHeld: panel.chooseLayout(t9ModeKey)
+                }
+                KeyboardKey {
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: panel.keyW + 14
+                    glyph: panel.engine && panel.engine.caps ? "caps-lock" : "shift"
+                    lit: panel.engine && panel.engine.t9ShiftLit
+                    onClicked: panel.engine.t9Shift()
+                }
+                KeyboardKey {
+                    Layout.fillHeight: true
+                    Layout.fillWidth: true
+                    glyph: "space"
+                    onClicked: panel.engine.t9Space()
+                }
+                KeyboardKey {
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: panel.keyW + 14
+                    glyph: "delete"
+                    repeats: true
+                    onClicked: panel.engine.deleteKey()
+                    onHeld: panel.engine.deleteKey()
+                }
+                KeyboardKey {
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: 84
+                    lit: true
+                    text: panel.acceptText
+                    fontSize: 18
+                    onClicked: panel.acceptKey()
+                }
             }
         }
     }
@@ -289,68 +296,74 @@ Rectangle {
         }
         onCanceled: kb.hideBubble()
     }
-    GridLayout {
+    Loader {
         anchors.fill: parent
         anchors.margins: 8
-        columns: 4
-        rowSpacing: panel.gap
-        columnSpacing: panel.gap
-        visible: panel.engine && panel.engine.panel === 2
+        active: panel.engine && panel.engine.panel === 2
+        sourceComponent: kanaPad
+    }
+    Component {
+        id: kanaPad
+        GridLayout {
+            columns: 4
+            rowSpacing: panel.gap
+            columnSpacing: panel.gap
 
-        KanaKey { kb: panel; key: 0 }
-        KanaKey { kb: panel; key: 1 }
-        KanaKey { kb: panel; key: 2 }
-        KeyboardKey {
-            Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
-            glyph: "delete"
-            repeats: true
-            onClicked: panel.engine.deleteKey()
-            onHeld: panel.engine.deleteKey()
-        }
-        KanaKey { kb: panel; key: 3 }
-        KanaKey { kb: panel; key: 4 }
-        KanaKey { kb: panel; key: 5 }
-        KeyboardKey {
-            id: kpMode
-            Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
-            text: "123"
-            fontSize: 18
-            onClicked: panel.engine.t9Mode()
-            onHeld: panel.chooseLayout(kpMode)
-        }
-        KanaKey { kb: panel; key: 6 }
-        KanaKey { kb: panel; key: 7 }
-        KanaKey { kb: panel; key: 8 }
-        KeyboardKey {
-            Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
-            text: "空白" // the word for "space", as on a Japanese phone
-            fontSize: 18
-            onClicked: panel.engine.t9Space()
-        }
-        // The voiced / half-voiced / small form of the kana before the caret.
-        KeyboardKey {
-            Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
-            text: "゛小゜"
-            fontSize: 18
-            onClicked: panel.engine.markKey()
-        }
-        KanaKey { kb: panel; key: 11 }
-        RowLayout {
-            Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
-            spacing: panel.gap
+            KanaKey { kb: panel; key: 0 }
+            KanaKey { kb: panel; key: 1 }
+            KanaKey { kb: panel; key: 2 }
             KeyboardKey {
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
-                text: panel.engine ? panel.engine.jpCap : ""
-                onClicked: panel.engine.jpModeKey()
+                glyph: "delete"
+                repeats: true
+                onClicked: panel.engine.deleteKey()
+                onHeld: panel.engine.deleteKey()
             }
-            KanaKey { kb: panel; key: 9 }
-        }
-        KeyboardKey {
-            Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
-            lit: true
-            text: panel.acceptText
-            fontSize: 18
-            onClicked: panel.acceptKey()
+            KanaKey { kb: panel; key: 3 }
+            KanaKey { kb: panel; key: 4 }
+            KanaKey { kb: panel; key: 5 }
+            KeyboardKey {
+                id: kpMode
+                Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
+                text: "123"
+                fontSize: 18
+                onClicked: panel.engine.t9Mode()
+                onHeld: panel.chooseLayout(kpMode)
+            }
+            KanaKey { kb: panel; key: 6 }
+            KanaKey { kb: panel; key: 7 }
+            KanaKey { kb: panel; key: 8 }
+            KeyboardKey {
+                Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
+                text: "空白" // the word for "space", as on a Japanese phone
+                fontSize: 18
+                onClicked: panel.engine.t9Space()
+            }
+            // The voiced / half-voiced / small form of the kana before the caret.
+            KeyboardKey {
+                Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
+                text: "゛小゜"
+                fontSize: 18
+                onClicked: panel.engine.markKey()
+            }
+            KanaKey { kb: panel; key: 11 }
+            RowLayout {
+                Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
+                spacing: panel.gap
+                KeyboardKey {
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
+                    text: panel.engine ? panel.engine.jpCap : ""
+                    onClicked: panel.engine.jpModeKey()
+                }
+                KanaKey { kb: panel; key: 9 }
+            }
+            KeyboardKey {
+                Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100
+                lit: true
+                text: panel.acceptText
+                fontSize: 18
+                onClicked: panel.acceptKey()
+            }
         }
     }
 

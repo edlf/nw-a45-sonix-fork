@@ -26,21 +26,25 @@ Rectangle {
     radius: 6
     color: lit ? Material.accent : area.pressed ? Appearance.surfacePressed : Appearance.surface
 
-    Label {
+    // Plain Text and a glyph made only for a key that has one: a keyboard is
+    // some 35 keys, made each time it comes up.
+    Text {
         anchors.centerIn: parent
         visible: key.glyph === ""
         text: key.text
         font.pixelSize: key.fontSize
-        color: key.lit ? "white" : Material.foreground
+        color: key.lit ? "white" : key.Material.foreground
         horizontalAlignment: Text.AlignHCenter
         lineHeight: 0.9
     }
-    IconImage {
+    Loader {
         anchors.centerIn: parent
-        visible: key.glyph !== ""
-        source: key.glyph !== "" ? Look.icon(key.glyph) : ""
-        sourceSize: Qt.size(24, 24)
-        color: key.lit ? "white" : key.Material.foreground
+        active: key.glyph !== ""
+        sourceComponent: IconImage {
+            source: Look.icon(key.glyph)
+            sourceSize: Qt.size(24, 24)
+            color: key.lit ? "white" : key.Material.foreground
+        }
     }
 
     MouseArea {
