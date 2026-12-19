@@ -2620,11 +2620,21 @@ static snd_pcm_sframes_t pcm_write_recover(snd_pcm_t **pcm, const void *buf, snd
 		// close it. A write to a prepared stream cannot block: the room is there
 		// by definition, and the write is what starts it.
 		bool room = true;
+		long wait_ms = 2000;
 		snd_pcm_state_t pcm_state = snd_pcm_state(*pcm);
 		if (pcm_state == SND_PCM_STATE_RUNNING || pcm_state == SND_PCM_STATE_DRAINING) {
 			room = false;
 			bool bluetooth = pcm_is_bluetooth(*pcm);
-			long give_up_at = log_ms() + 2000;
+			// Room comes a period at a time (avail_min), so the wait is
+			// 2 s past one period. A fixed 2 s gave up on healthy streams
+			// with the low-power device's 1.5 s periods: its position also
+			// trails the copy by an SRAM ring, and the first period of a
+			// full buffer only frees after about 2.2 s.
+			snd_pcm_uframes_t buffer_frames, period_frames;
+			if (rate > 0 && snd_pcm_get_params(*pcm, &buffer_frames, &period_frames) >= 0) {
+				wait_ms += (long)((unsigned long long)period_frames * 1000 / (unsigned)rate);
+			}
+			long give_up_at = log_ms() + wait_ms;
 			while (!room && log_ms() < give_up_at) {
 				if (playback_reader_should_abort()) {
 					return -EINTR; // a command is pending: the main loop handles it
@@ -2642,7 +2652,7 @@ static snd_pcm_sframes_t pcm_write_recover(snd_pcm_t **pcm, const void *buf, snd
 
 		snd_pcm_sframes_t written;
 		if (!room) {
-			fprintf(stderr, "audio[%ld]: buffer never free in 2 s: device wedged, rebuilding it\n", log_ms());
+			fprintf(stderr, "audio[%ld]: buffer never free in %ld ms: device wedged, rebuilding it\n", log_ms(), wait_ms);
 			written = -EIO; // skip the writei and go straight to the rebuild
 		} else if (pcm_is_bluetooth(*pcm)) {
 			written = pcm_write_bluetooth(*pcm, buf, frames, channels * (bits / 8));
