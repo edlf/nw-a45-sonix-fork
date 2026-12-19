@@ -48,7 +48,58 @@ ApplicationWindow {
             return
         if (stack.currentItem && stack.currentItem.isNowPlaying === true)
             return
-        stack.push(Qt.resolvedUrl("NowPlayingPage.qml"))
+        if (!pushKept(keptNowPlaying))
+            stack.push(Qt.resolvedUrl("NowPlayingPage.qml"))
+    }
+
+    // Now Playing and Music, made once and kept: putting one up is then a
+    // push of what is there, not 100-300 ms of making it, every visit. They
+    // are made in the background a moment after start-up (incubated, a
+    // little each frame); until then, or if making one fails, the page is
+    // made as any other.
+    property Item keptNowPlaying: null
+    property Item keptMusic: null
+    Item {
+        id: keptPages
+        anchors.fill: stack
+        visible: false
+    }
+    function keepPage(url, done) {
+        var c = Qt.createComponent(Qt.resolvedUrl(url), Component.Asynchronous)
+        var make = () => {
+            // At the size it will be shown at, so its layout and its list's
+            // rows are made now too, not in the first frame it is shown.
+            var inc = c.incubateObject(keptPages, { width: keptPages.width, height: keptPages.height })
+            if (inc.status === Component.Ready)
+                done(inc.object)
+            else
+                inc.onStatusChanged = (st) => { if (st === Component.Ready) done(inc.object) }
+        }
+        if (c.status === Component.Ready)
+            make()
+        else
+            c.statusChanged.connect((st) => { if (st === Component.Ready) make() })
+    }
+    Timer {
+        interval: 1500
+        running: true
+        onTriggered: {
+            window.keepPage("NowPlayingPage.qml", (o) => window.keptNowPlaying = o)
+            window.keepPage("MusicPage.qml", (o) => window.keptMusic = o)
+        }
+    }
+    // Puts a kept page up: pushed, or, when it is already in the stack
+    // below, the pages over it taken off. False when there is none yet.
+    function pushKept(page) {
+        if (!page)
+            return false
+        if (page.StackView.index >= 0) {
+            stack.pop(page)
+            return true
+        }
+        page.opened()
+        stack.push(page)
+        return true
     }
 
     // The host build's SONIX_SHOT_PAGE.
@@ -73,6 +124,8 @@ ApplicationWindow {
     }
 
     function open(url, props) {
+        if (url === "MusicPage.qml" && pushKept(keptMusic))
+            return
         stack.push(Qt.resolvedUrl(url), props || {})
     }
 

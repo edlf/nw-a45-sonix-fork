@@ -75,6 +75,25 @@ Page {
     readonly property bool wave: Player.layout === 1 && Player.hasTrack
     readonly property bool hasArt: CoverArt.hasCover
 
+    // The picture the sleeve draws. The page is kept from one visit to the
+    // next (Main.qml), and an Image loads whether shown or not: while the
+    // page is away and the screen dark, it does not follow the track, so a
+    // record changing in the pocket decodes nothing. It catches up when
+    // either comes back.
+    property string artSource: ""
+    function syncArt() {
+        if (App.rendering || page.active)
+            artSource = CoverArt.source
+    }
+    Connections {
+        target: CoverArt
+        function onChanged() { page.syncArt() }
+    }
+    Connections {
+        target: App
+        function onRenderingChanged() { page.syncArt() }
+    }
+
     function syncWave() { Player.waveActive = page.wave && page.active }
     onWaveChanged: syncWave()
     onActiveChanged: { syncWave(); syncHold() }
@@ -144,6 +163,9 @@ Page {
     Connections {
         target: Player
         function onPositionChanged() {
+            // Away, the page has nothing to keep up: opened() catches up.
+            if (!page.active)
+                return
             if (!page.seeking)
                 page.pos = Player.position
             page.follow(page.pos)
@@ -299,12 +321,19 @@ Page {
             follow(pos)
     }
 
-    Component.onCompleted: {
+    // Each time the page is put up (Main.qml keeps one and pushes it again):
+    // what a page made afresh would start from.
+    function opened() {
+        slide.stop()
         lyricsNow = Player.lyricsWanted && Player.hasTrack && lyricsReady && Lyrics.hasWords
         lyricsProgress = lyricsNow ? 1 : 0
+        centred = false
+        pos = Player.position
+        syncArt()
         syncWave()
         follow(pos)
     }
+    Component.onCompleted: opened()
     Component.onDestruction: {
         Player.waveActive = false
         Player.holdScreenForView(false)
@@ -345,7 +374,7 @@ Page {
         id: studioBackdrop
         anchors.fill: parent
         visible: page.studio && page.hasArt && status === Image.Ready
-        source: page.studio ? CoverArt.source : ""
+        source: page.studio ? page.artSource : ""
         sourceSize: Qt.size(24, 24)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
@@ -387,7 +416,7 @@ Page {
             id: sleeve
             anchors.fill: parent
             visible: !page.studio && page.hasArt && status === Image.Ready
-            source: page.studio ? "" : CoverArt.source
+            source: page.studio ? "" : page.artSource
             sourceSize: Qt.size(480, 480)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
@@ -522,7 +551,7 @@ Page {
             x: (page.width - page.studioCoverSize) / 2
             y: page.studioCoverY
             width: page.studioCoverSize; height: width
-            source: page.studio ? CoverArt.source : ""
+            source: page.studio ? page.artSource : ""
             sourceSize: Qt.size(480, 480)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true

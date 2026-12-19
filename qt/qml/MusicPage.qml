@@ -119,6 +119,10 @@ Page {
         }
     }
 
+    // Put up again from the home screen (Main.qml keeps the page): at the
+    // top, as a page made afresh would be.
+    function opened() { list.positionViewAtBeginning() }
+
     StackView.onActivated: {
         if (list.visible && list.contentHeight > list.height + 1) {
             moreHint.travel = 0
