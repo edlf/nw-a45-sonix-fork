@@ -131,7 +131,14 @@ Page {
     // real time), so the bar and the shape of the track move smoothly.
     property real pos: Player.position
     readonly property bool seeking: seekSlider.pressed
-    readonly property real fraction: Player.duration > 0 ? Math.max(0, Math.min(1, pos / Player.duration)) : 0
+    // In whole pixels of the bar: a bar that moves by a fraction of a pixel
+    // is a frame drawn for nothing, four times a second from the poll alone.
+    readonly property real fraction: {
+        if (Player.duration <= 0)
+            return 0
+        var w = Math.max(1, seekArea.width)
+        return Math.round(Math.max(0, Math.min(1, pos / Player.duration)) * w) / w
+    }
     readonly property real shownSeconds: seeking ? seekSlider.value * Player.duration : pos
 
     Connections {
@@ -147,8 +154,12 @@ Page {
         function onLyricsWantedChanged() { page.settleLyrics() }
     }
 
+    // As often as the bar moves by a pixel -- once in most of a second on a
+    // song of a few minutes, where the poll alone would do -- and every 60 ms
+    // while synced words are on show, so a line lights up when it is sung.
     Timer {
-        interval: 60
+        interval: page.lyricsProgress > 0 ? 60
+                  : Math.max(60, Math.min(1000, Player.duration * 1000 / Math.max(1, seekArea.width)))
         repeat: true
         running: App.rendering && page.active && Player.playing && Player.duration > 0 && !page.seeking
         onTriggered: {
