@@ -94,6 +94,7 @@ private:
 	bool m_waitRelease = false;
 	bool m_pressed = false;
 	bool m_rendering = true;
+	QWindow::Visibility m_shownAs = QWindow::FullScreen; // restored when drawing resumes
 	QTimer m_powerTimer;
 	QString m_cardRoot;
 	bool m_cardChecking = false;

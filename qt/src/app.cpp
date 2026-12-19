@@ -120,6 +120,20 @@ void App::setRenderingPaused(bool paused)
 		return;
 	m_rendering = !paused;
 	emit renderingChanged();
+	// The bindings above only stop what watches App.rendering: any other
+	// change (the position, the status bar, a new track) still asks for a
+	// frame, and with the panel off its page flip fails ("Could not queue
+	// DRM page flip") after waking the GPU for nothing. A hidden window
+	// gets no frames at all; the scene graph and the GL context stay
+	// (persistent by default), and showing it again draws the wake frame.
+	if (m_window) {
+		if (paused) {
+			m_shownAs = m_window->visibility();
+			m_window->hide();
+		} else if (!m_window->isVisible()) {
+			m_window->setVisibility(m_shownAs);
+		}
+	}
 	m_powerTimer.start(0); // its own period follows the screen
 }
 
