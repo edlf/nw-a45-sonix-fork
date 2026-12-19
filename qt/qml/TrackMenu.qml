@@ -57,33 +57,33 @@ Menu {
         Library.toast(Playlists.removeTrack(name, file) ? "medialist_track_removed" : "medialist_remove_failed")
     }
 
-    MenuItem {
+    MenuEntry {
         visible: menu.fromPlayer
         height: visible ? implicitHeight : 0
         text: Look.t("trackmenu_queue")
         onTriggered: window.open("QueuePage.qml", {})
     }
-    MenuItem {
+    MenuEntry {
         visible: !menu.fromPlayer
         height: visible ? implicitHeight : 0
         text: Look.t(menu.favourite ? "remove_from_favourites" : "medialist_add_to_favourites")
         // No notice: the change itself is the feedback.
         onTriggered: Tracks.toggleFavourite(menu.file, menu.name, menu.artist)
     }
-    MenuItem {
+    MenuEntry {
         visible: !menu.fromPlayer
         height: visible ? implicitHeight : 0
         text: Look.t("add_to_queue")
         onTriggered: nav.enqueue([menu.file])
     }
     // Inside a playlist the useful action is the opposite one.
-    MenuItem {
+    MenuEntry {
         visible: menu.playlist !== ""
         height: visible ? implicitHeight : 0
         text: Look.t("medialist_remove_from_playlist")
         onTriggered: menu.removeFrom(menu.playlist)
     }
-    MenuItem {
+    MenuEntry {
         visible: menu.playlist === "" && menu.file !== ""
         height: visible ? implicitHeight : 0
         text: Look.t("add_to_playlist")
@@ -91,7 +91,7 @@ Menu {
     }
     // One playlist holds it: it leaves that one; several: a second menu
     // names them.
-    MenuItem {
+    MenuEntry {
         visible: menu.holding.length > 0
         height: visible ? implicitHeight : 0
         text: Look.t("medialist_remove_from_playlist")
@@ -103,17 +103,17 @@ Menu {
         }
     }
     // Not when this list already is that album.
-    MenuItem {
+    MenuEntry {
         visible: menu.file !== "" && (menu.fromPlayer || (menu.albumValue !== "" && menu.albumValue !== menu.album))
         height: visible ? implicitHeight : 0
         text: Look.t("show_album")
         onTriggered: menu.showAlbum()
     }
-    MenuItem {
+    MenuEntry {
         text: Look.t("details")
         onTriggered: window.open("TrackDetailsPage.qml", { path: menu.path })
     }
-    MenuItem {
+    MenuEntry {
         visible: menu.fromPlayer
         height: visible ? implicitHeight : 0
         text: Look.t("settings")
