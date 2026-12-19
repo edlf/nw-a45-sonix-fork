@@ -140,7 +140,9 @@ Page {
 
     // Letting go of the last one leaves the mode.
     function toggleRow(row) {
-        var c = chosen
+        // A copy: assigning the same object back changes nothing in QML's
+        // eyes, and no row would see that it was chosen.
+        var c = Object.assign({}, chosen)
         if (c[row]) {
             delete c[row]
             chosenCount--
