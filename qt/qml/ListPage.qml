@@ -39,6 +39,13 @@ Page {
     readonly property bool selectable: kind === 0 || kind === 1 || kind === 2 || kind === 3 || kind === 5 || kind === 6
     readonly property bool byDate: Library.sortCanDate(kind, filter) && sortChoice >= 2
 
+    // The colours the rows use, looked up once for the page rather than
+    // through Material's attached object on every row.
+    readonly property color foreground: Material.foreground
+    readonly property color accentColour: Material.accentColor
+    readonly property color accent: Material.accent
+    readonly property color rippleColour: Material.rippleColor
+
     property int sortChoice: Library.sortChoice(kind, filter)
     readonly property bool barShown: selecting || wantAlbum || (wantReorder && libModel.count > 1)
                                      || (wantPlay && libModel.count > 0) || wantReverse || sortable
@@ -249,7 +256,8 @@ Page {
             resorted()
             return
         }
-        sortMenu.popup(button, button.width - sortMenu.width, button.height)
+        var menu = page.menuOf("sortMenu", sortMenuMaker)
+        menu.popup(button, button.width - menu.width, button.height)
     }
 
     readonly property var sortLabels: ["medialist_sort_name_az", "medialist_sort_name_za", "medialist_sort_added_new",
@@ -261,11 +269,24 @@ Page {
 
     // --- The bar over the list ----------------------------------------------------
 
-    component BarButton: ToolButton {
+    // A button of the bar, made only while it is on show: eleven of them
+    // and a Material ToolButton costs about 5 ms to make on the device,
+    // while a list shows two or three at a time.
+    component BarButton: Loader {
+        id: slot
         property string glyph
         property bool lit: false
-        icon.source: Look.icon(glyph)
-        icon.color: lit ? Material.accentColor : Material.foreground
+        property bool shown: false
+        signal clicked()
+        active: shown
+        visible: shown
+        sourceComponent: Component {
+            ToolButton {
+                icon.source: Look.icon(slot.glyph)
+                icon.color: slot.lit ? Material.accentColor : Material.foreground
+                onClicked: slot.clicked()
+            }
+        }
     }
 
     header: Item {
@@ -288,12 +309,12 @@ Page {
             // Choosing: the queue first, close last, and between them what
             // fits the list.
             BarButton {
-                visible: page.selecting
+                shown: page.selecting
                 glyph: "list-queue"
                 onClicked: nav.enqueue(page.takeChosen())
             }
             BarButton {
-                visible: page.selecting && page.kind !== 5
+                shown: page.selecting && page.kind !== 5
                 glyph: "star-plus"
                 onClicked: {
                     var paths = page.takeChosen()
@@ -304,35 +325,35 @@ Page {
                 }
             }
             BarButton {
-                visible: page.selecting && page.kind === 5
+                shown: page.selecting && page.kind === 5
                 glyph: "star-x"
                 onClicked: page.removeChosen()
             }
             BarButton {
-                visible: page.selecting && page.kind !== 6
+                shown: page.selecting && page.kind !== 6
                 glyph: "list-plus"
                 onClicked: nav.addToPlaylist(page.takeChosen())
             }
             BarButton {
-                visible: page.selecting && page.kind === 6
+                shown: page.selecting && page.kind === 6
                 glyph: "list-x"
                 onClicked: page.removeChosen()
             }
             BarButton {
-                visible: page.selecting
+                shown: page.selecting
                 glyph: "x"
                 onClicked: page.stopSelection()
             }
 
             // The usual ones.
             BarButton {
-                visible: !page.selecting && page.wantAlbum
+                shown: !page.selecting && page.wantAlbum
                 glyph: "album"
                 lit: page.kind === 1
                 onClicked: page.swapArtistView()
             }
             BarButton {
-                visible: !page.selecting && page.wantReorder && libModel.count > 1
+                shown: !page.selecting && page.wantReorder && libModel.count > 1
                 glyph: "move-vertical"
                 lit: page.reordering
                 onClicked: {
@@ -344,12 +365,15 @@ Page {
             }
             BarButton {
                 id: playButton
-                visible: !page.selecting && !page.reordering && page.wantPlay && libModel.count > 0
+                shown: !page.selecting && !page.reordering && page.wantPlay && libModel.count > 0
                 glyph: "circle-play"
-                onClicked: playMenu.popup(playButton, playButton.width - playMenu.width, playButton.height)
+                onClicked: {
+                    var menu = page.menuOf("playMenu", playMenuMaker)
+                    menu.popup(playButton, playButton.width - menu.width, playButton.height)
+                }
             }
             BarButton {
-                visible: !page.selecting && page.wantReverse
+                shown: !page.selecting && page.wantReverse
                 glyph: "arrow-down-up"
                 lit: Library.favReversed
                 onClicked: {
@@ -359,42 +383,57 @@ Page {
             }
             BarButton {
                 id: sortButton
-                visible: !page.selecting && page.sortable
+                shown: !page.selecting && page.sortable
                 glyph: page.sortIcons[Math.max(0, page.sortChoice)]
                 onClicked: page.sortClicked(sortButton)
             }
         }
     }
 
-    // The three ways to start the list, and records at random where there
-    // are records to choose between and album chaining to carry on.
-    Menu {
-        id: playMenu
-        Material.elevation: 0
-        MenuItem { text: Look.t("medialist_play_in_random_order"); onTriggered: page.playAll(true) }
-        MenuItem { text: Look.t("medialist_play_in_sequence"); onTriggered: page.playAll(false) }
-        MenuItem {
-            text: Look.t("medialist_play_albums_in_random_order")
-            visible: page.kind === 1 && libModel.count >= 2 && Library.albumChaining
-            height: visible ? implicitHeight : 0
-            onTriggered: if (libModel.playRandomAlbums()) window.openNowPlaying()
-        }
-        MenuItem { text: Look.t("medialist_queue_random_track"); onTriggered: page.queueRandom() }
+    // The menus, made the first time they are opened: a Menu of four items
+    // costs about 60 ms to make on the device, and most visits never open one.
+    property var menus: ({})
+    function menuOf(name, maker) {
+        if (!menus[name])
+            menus[name] = maker.createObject(page)
+        return menus[name]
     }
 
-    Menu {
-        id: sortMenu
-        Material.elevation: 0
-        Repeater {
-            model: Library.sortCanYear(page.kind, page.filter) ? 6 : 4
-            delegate: MenuItem {
-                required property int index
-                text: Look.t(page.sortLabels[index])
-                checkable: true
-                checked: index === page.sortChoice
-                onTriggered: {
-                    Library.setSortChoice(page.kind, index)
-                    page.resorted()
+    // The three ways to start the list, and records at random where there
+    // are records to choose between and album chaining to carry on.
+    Component {
+        id: playMenuMaker
+        Menu {
+            id: playMenu
+            Material.elevation: 0
+            MenuItem { text: Look.t("medialist_play_in_random_order"); onTriggered: page.playAll(true) }
+            MenuItem { text: Look.t("medialist_play_in_sequence"); onTriggered: page.playAll(false) }
+            MenuItem {
+                text: Look.t("medialist_play_albums_in_random_order")
+                visible: page.kind === 1 && libModel.count >= 2 && Library.albumChaining
+                height: visible ? implicitHeight : 0
+                onTriggered: if (libModel.playRandomAlbums()) window.openNowPlaying()
+            }
+            MenuItem { text: Look.t("medialist_queue_random_track"); onTriggered: page.queueRandom() }
+        }
+    }
+
+    Component {
+        id: sortMenuMaker
+        Menu {
+            id: sortMenu
+            Material.elevation: 0
+            Repeater {
+                model: Library.sortCanYear(page.kind, page.filter) ? 6 : 4
+                delegate: MenuItem {
+                    required property int index
+                    text: Look.t(page.sortLabels[index])
+                    checkable: true
+                    checked: index === page.sortChoice
+                    onTriggered: {
+                        Library.setSortChoice(page.kind, index)
+                        page.resorted()
+                    }
                 }
             }
         }
@@ -523,7 +562,14 @@ Page {
             font.bold: true
         }
 
-        delegate: ItemDelegate {
+        // A row. Plain items rather than an ItemDelegate, Labels and layouts:
+        // it is made eight times before a list first shows, and a Material
+        // Label costs twice a Text to make, an IconImage or a Layout most of a
+        // millisecond -- about 21 ms a row that way, on this core. What a row
+        // shows only in some lists, or only while choosing, is made only
+        // there (Loaders), and the colours are the page's, not looked up row
+        // by row.
+        delegate: Item {
             id: row
             required property int index
             required property string name
@@ -538,13 +584,16 @@ Page {
             height: Look.rowHeight
             opacity: reorder.from === index ? 0.4 : 1
             readonly property bool chosen: page.selecting && page.chosen[index] === true
+            readonly property bool down: tap.pressed
             // Inside an album, only a track by someone else than its artist.
             readonly property string shownArtist: !page.showsArtist ? ""
                 : page.isAlbum && subtitle.toLowerCase() === (page.albumInfo.artist || "").toLowerCase() ? ""
                 : subtitle
+            readonly property bool artistLine: quality > 0 || shownArtist !== ""
 
-            background: Rectangle {
-                color: row.chosen ? Qt.alpha(Material.accentColor, 0.25) : row.down ? Appearance.surfacePressed : "transparent"
+            Rectangle {
+                anchors.fill: parent
+                color: row.chosen ? Qt.alpha(page.accentColour, 0.25) : row.down ? Appearance.surfacePressed : "transparent"
                 // The now-playing mark: a short bar down the left edge.
                 Rectangle {
                     visible: row.playing
@@ -553,30 +602,58 @@ Page {
                     height: 40
                     radius: 2.5
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Material.accentColor
+                    color: page.accentColour
                 }
             }
 
-            contentItem: RowLayout {
+            MouseArea {
+                id: tap
+                anchors.fill: parent
+                onClicked: page.rowClicked(row.index, row.name, row.key)
+                onPressAndHold: {
+                    if (!page.selectable || page.reordering)
+                        return
+                    if (!page.selecting) {
+                        page.startSelection()
+                        page.toggleRow(row.index)
+                    } else if (!row.chosen) {
+                        page.toggleRow(row.index)
+                    }
+                }
+            }
+
+            // What stands left of the words: the track number under the album
+            // head (one picture at the top says whose record it is), the cover
+            // elsewhere.
+            Row {
+                id: lead
+                anchors.left: parent.left
+                anchors.leftMargin: 16
+                height: parent.height
                 spacing: 12
-                // The track number takes the cover's place under the album
-                // head: one picture at the top says whose record it is.
-                Label {
-                    visible: page.headLayout
-                    Layout.preferredWidth: 32
-                    text: row.trackNo > 0 ? row.trackNo : ""
-                    horizontalAlignment: Text.AlignRight
-                    color: row.playing ? Material.accent : Look.dim
-                    font.pixelSize: Look.menuFont
+                Loader {
+                    active: page.headLayout
+                    visible: active
+                    anchors.verticalCenter: parent.verticalCenter
+                    sourceComponent: Component {
+                        Text {
+                            width: 32
+                            text: row.trackNo > 0 ? row.trackNo : ""
+                            horizontalAlignment: Text.AlignRight
+                            color: row.playing ? page.accent : Look.dim
+                            font.pixelSize: Look.menuFont
+                        }
+                    }
                 }
                 Rectangle {
-                    Layout.preferredWidth: Look.artSize
-                    Layout.preferredHeight: Look.artSize
+                    width: Look.artSize
+                    height: Look.artSize
+                    anchors.verticalCenter: parent.verticalCenter
                     visible: !page.headLayout && page.kind !== 4 && page.kind !== 7
                     color: Appearance.surface
                     radius: 4
                     IconImage {
-                        color: Material.foreground
+                        color: page.foreground
                         anchors.centerIn: parent
                         source: Look.icon(page.isTracks ? "music-note" : page.kind === 2 || page.kind === 3 ? "artist" : "album")
                         sourceSize: Qt.size(22, 22)
@@ -591,71 +668,127 @@ Page {
                         fillMode: Image.PreserveAspectCrop
                     }
                 }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 2
-                    Label {
-                        Layout.fillWidth: true
-                        text: row.name
-                        font.pixelSize: Look.menuFont
-                        elide: Text.ElideRight
-                        color: row.playing ? Material.accent : Material.foreground
-                    }
-                    RowLayout {
-                        visible: row.quality > 0 || row.shownArtist !== ""
-                        spacing: 6
-                        Image {
-                            visible: row.quality > 0
-                            source: row.quality > 0 ? Look.icon(["", "lossy-quality", "cd-quality", "hifi-quality", "dsd-quality"][row.quality]) : ""
-                            sourceSize: Qt.size(34, 16)
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            visible: text !== ""
-                            text: row.shownArtist
-                            font.pixelSize: Look.menuSub
-                            color: Look.dim
-                            elide: Text.ElideRight
+            }
+
+            Column {
+                anchors.left: lead.right
+                anchors.leftMargin: lead.width > 0 ? 12 : 0
+                anchors.right: tail.left
+                anchors.rightMargin: tail.width > 0 ? 12 : 0
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+                Text {
+                    width: parent.width
+                    text: row.name
+                    font.pixelSize: Look.menuFont
+                    elide: Text.ElideRight
+                    color: row.playing ? page.accent : page.foreground
+                }
+                Loader {
+                    width: parent.width
+                    active: row.artistLine
+                    visible: active
+                    sourceComponent: Component {
+                        Row {
+                            spacing: 6
+                            Image {
+                                id: qualityIcon
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: row.quality > 0
+                                source: row.quality > 0 ? Look.icon(["", "lossy-quality", "cd-quality", "hifi-quality", "dsd-quality"][row.quality]) : ""
+                                sourceSize: Qt.size(34, 16)
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.parent.width - (qualityIcon.visible ? qualityIcon.width + 6 : 0)
+                                visible: text !== ""
+                                text: row.shownArtist
+                                font.pixelSize: Look.menuSub
+                                color: Look.dim
+                                elide: Text.ElideRight
+                            }
                         }
                     }
                 }
-                Label {
+            }
+
+            // What stands right of the words: the length, the check while
+            // choosing, the chevron into what the row stands for, the
+            // ellipsis.
+            Row {
+                id: tail
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                height: parent.height
+                spacing: 12
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
                     visible: page.isTracks && row.duration !== "" && !page.selecting && !page.reordering
                     text: row.duration
                     color: Look.dim
                     font.pixelSize: Look.menuSub
                 }
-                IconImage {
-                    color: Material.foreground
-                    visible: page.selecting
-                    source: Look.icon("check")
-                    sourceSize: Qt.size(22, 22)
-                    opacity: row.chosen ? 1 : 0.15
+                Loader {
+                    anchors.verticalCenter: parent.verticalCenter
+                    active: page.selecting
+                    visible: active
+                    sourceComponent: Component {
+                        IconImage {
+                            color: page.foreground
+                            source: Look.icon("check")
+                            sourceSize: Qt.size(22, 22)
+                            opacity: row.chosen ? 1 : 0.15
+                        }
+                    }
                 }
-                IconImage {
-                    color: Material.foreground
-                    visible: !page.isTracks && !page.selecting
-                    source: Look.icon("chevron-right")
-                    sourceSize: Qt.size(20, 20)
-                    opacity: 0.5
+                Loader {
+                    anchors.verticalCenter: parent.verticalCenter
+                    active: !page.isTracks && !page.selecting
+                    visible: active
+                    sourceComponent: Component {
+                        IconImage {
+                            color: page.foreground
+                            source: Look.icon("chevron-right")
+                            sourceSize: Qt.size(20, 20)
+                            opacity: 0.5
+                        }
+                    }
                 }
-                // The ellipsis, or the grip while reordering.
-                ToolButton {
+                // The ellipsis, or the grip while reordering: a pressed
+                // circle as the ToolButton it replaces drew.
+                Item {
                     visible: page.isTracks && !page.selecting
-                    Layout.preferredWidth: 44
-                    icon.source: Look.icon(page.reordering ? "grip-horizontal" : "ellipsis-vertical")
-                    onClicked: if (!page.reordering) window.openTrackMenu({
-                        path: row.key, name: row.name, artist: row.subtitle,
-                        playlist: page.kind === 6 ? page.value : "",
-                        album: page.isAlbum ? page.value : "",
-                        favourites: page.kind === 5
-                    })
+                    width: 44
+                    height: Look.rowHeight - 24
+                    anchors.verticalCenter: parent.verticalCenter
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 40
+                        height: 40
+                        radius: 20
+                        color: page.rippleColour
+                        visible: menuArea.pressed && !page.reordering
+                    }
+                    IconImage {
+                        anchors.centerIn: parent
+                        color: page.foreground
+                        source: Look.icon(page.reordering ? "grip-horizontal" : "ellipsis-vertical")
+                        sourceSize: Qt.size(24, 24)
+                    }
                     MouseArea {
+                        id: menuArea
                         anchors.fill: parent
-                        enabled: page.reordering
-                        preventStealing: true
-                        onPressed: { reorder.from = row.index; reorder.to = row.index }
+                        preventStealing: page.reordering
+                        onClicked: if (!page.reordering) window.openTrackMenu({
+                            path: row.key, name: row.name, artist: row.subtitle,
+                            playlist: page.kind === 6 ? page.value : "",
+                            album: page.isAlbum ? page.value : "",
+                            favourites: page.kind === 5
+                        })
+                        onPressed: if (page.reordering) { reorder.from = row.index; reorder.to = row.index }
                         onPositionChanged: (m) => {
+                            if (!page.reordering || reorder.from < 0)
+                                return
                             var p = mapToItem(list.contentItem, m.x, m.y)
                             var at = list.indexAt(10, p.y)
                             if (at < 0)
@@ -665,6 +798,8 @@ Page {
                             edgeScroll.step = v.y < 70 ? -18 : v.y > list.height - 70 ? 18 : 0
                         }
                         onReleased: {
+                            if (reorder.from < 0)
+                                return
                             edgeScroll.step = 0
                             var from = reorder.from, to = reorder.to
                             reorder.from = -1
@@ -677,18 +812,6 @@ Page {
                         }
                         onCanceled: { edgeScroll.step = 0; reorder.from = -1 }
                     }
-                }
-            }
-
-            onClicked: page.rowClicked(index, name, key)
-            onPressAndHold: {
-                if (!page.selectable || page.reordering)
-                    return
-                if (!page.selecting) {
-                    page.startSelection()
-                    page.toggleRow(index)
-                } else if (!row.chosen) {
-                    page.toggleRow(index)
                 }
             }
         }
@@ -732,19 +855,26 @@ Page {
     }
 
     // The bin, on the lists of tracks while "Allow deleting tracks" is on.
-    RoundButton {
+    // Made only while it shows (a RoundButton is some 13 ms to make).
+    Loader {
         id: deleteButton
         visible: page.selecting && page.isTracks && Library.allowDelete && page.chosenCount > 0
+        active: visible
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 20
         width: 72
         height: 72
-        Material.elevation: 0
-        icon.source: Look.icon("trash")
-        icon.color: "white"
-        background: Rectangle { radius: 36; color: deleteButton.down ? "#a8322b" : Look.warn }
-        onClicked: page.deleteChosen()
+        sourceComponent: Component {
+            RoundButton {
+                id: bin
+                Material.elevation: 0
+                icon.source: Look.icon("trash")
+                icon.color: "white"
+                background: Rectangle { radius: 36; color: bin.down ? "#a8322b" : Look.warn }
+                onClicked: page.deleteChosen()
+            }
+        }
     }
 
     // The A-Z strip, on the long flat lists by name: a letter jumps to where
@@ -761,18 +891,21 @@ Page {
         anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
         width: 26
 
-        Column {
+        // One Text, a line a letter, and only while the strip shows:
+        // twenty-eight Labels were some 60 ms of making every list.
+        Loader {
             anchors.centerIn: parent
-            Repeater {
-                model: letterBar.letters
-                delegate: Label {
-                    required property string modelData
+            active: letterBar.visible
+            sourceComponent: Component {
+                Text {
                     width: letterBar.width
-                    height: letterBar.step
-                    text: modelData
+                    height: letterBar.step * letterBar.letters.length
+                    text: letterBar.letters.join("\n")
                     font.pixelSize: 11
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: letterBar.step
+                    topPadding: Math.floor((letterBar.step - fontInfo.pixelSize * 1.15) / 2)
                     horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
                     color: Look.dim
                 }
             }
