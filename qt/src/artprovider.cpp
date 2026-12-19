@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QMutex>
 #include <QSet>
+#include <QFile>
 #include <QFileInfo>
 #include <QImageReader>
 #include <QBuffer>
@@ -55,8 +56,57 @@ QString ArtProvider::cacheFile(const QString &path, const QSize &size)
 	       QString::fromLatin1(hash.mid(2)) + QStringLiteral(".jpg");
 }
 
+// Where the thumbnail of one picture is kept, whichever track it came from:
+// the picture's size and a slice of each end (see artId() in coverart.cpp),
+// and the size wanted. The tracks of a record carry the same cover, embedded
+// in each or as one cover.jpg, and it is decoded once for all of them rather
+// than once a track -- each decode 40-160 ms on the device, against two pages
+// read to tell the pictures apart. Empty when there is nowhere to keep it.
+static QString pictureFile(const albumart_t &art, const QSize &size)
+{
+	QString dir;
+	{
+		QMutexLocker lock(&g_cacheLock);
+		dir = g_cacheDir;
+	}
+	if (dir.isEmpty() || !art.data || !art.size)
+		return QString();
+	const size_t slice = 4096;
+	QCryptographicHash h(QCryptographicHash::Sha1);
+	h.addData(QByteArrayView("picture|"));
+	const quint64 n = art.size;
+	h.addData(QByteArrayView(reinterpret_cast<const char *>(&n), sizeof(n)));
+	h.addData(QByteArrayView(reinterpret_cast<const char *>(art.data), (qsizetype)qMin(slice, art.size)));
+	if (art.size > slice)
+		h.addData(QByteArrayView(reinterpret_cast<const char *>(art.data + art.size - slice), (qsizetype)slice));
+	h.addData(QByteArray::number(size.width()) + 'x' + QByteArray::number(size.height()));
+	if (albumart_faulted(&art))
+		return QString();
+	const QByteArray hash = h.result().toHex();
+	return dir + QLatin1Char('/') + QString::fromLatin1(hash.left(2)) + QLatin1Char('/') +
+	       QString::fromLatin1(hash.mid(2)) + QStringLiteral(".jpg");
+}
+
+// Written whole or not at all: to a side name, then renamed over.
+static void keep(const QString &path, const QByteArray &jpeg)
+{
+	if (path.isEmpty() || jpeg.isEmpty())
+		return;
+	QDir().mkpath(QFileInfo(path).path());
+	const QString part = path + QStringLiteral(".part");
+	QFile f(part);
+	if (f.open(QIODevice::WriteOnly) && f.write(jpeg) == jpeg.size()) {
+		f.close();
+		QFile::remove(path);
+		if (QFile::rename(part, path))
+			return;
+	}
+	QFile::remove(part);
+}
+
 static QImage decode(const albumart_t &art, const QSize &want)
 {
+	albumart_prefetch(&art);
 	QByteArray bytes = QByteArray::fromRawData(reinterpret_cast<const char *>(art.data), (qsizetype)art.size);
 	QBuffer buf(&bytes);
 	buf.open(QIODevice::ReadOnly);
@@ -116,6 +166,7 @@ QImage ArtProvider::requestImage(const QString &id, QSize *size, const QSize &re
 	}
 
 	QImage img;
+	QString picture;
 	const QByteArray p = path.toUtf8();
 	const bool dir = QFileInfo(path).isDir();
 	for (int i = 0; img.isNull() && i < 2; i++) {
@@ -124,6 +175,21 @@ QImage ArtProvider::requestImage(const QString &id, QSize *size, const QSize &re
 				       : albumart_load_candidate(p.constData(), i, &art);
 		if (!found)
 			continue;
+		// Another track's copy of the same picture, already made: kept
+		// under this track's name too, so the next time asks nothing of
+		// its tags.
+		picture = pictureFile(art, want);
+		if (!picture.isEmpty()) {
+			QFile f(picture);
+			const QByteArray jpeg = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+			if (!jpeg.isEmpty() && img.loadFromData(jpeg, "JPEG")) {
+				albumart_free(&art);
+				keep(cached, jpeg);
+				if (size)
+					*size = img.size();
+				return img;
+			}
+		}
 		img = decode(art, want);
 		albumart_free(&art);
 	}
@@ -138,13 +204,14 @@ QImage ArtProvider::requestImage(const QString &id, QSize *size, const QSize &re
 	}
 	if (img.width() > want.width() || img.height() > want.height())
 		img = img.scaled(want, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-	if (!cached.isEmpty()) {
-		QDir().mkpath(QFileInfo(cached).path());
-		const QString part = cached + QStringLiteral(".part");
-		if (img.convertToFormat(QImage::Format_RGB32).save(part, "JPEG", 88))
-			QFile::rename(part, cached);
-		else
-			QFile::remove(part);
+	if (!cached.isEmpty() || !picture.isEmpty()) {
+		QByteArray jpeg;
+		QBuffer out(&jpeg);
+		out.open(QIODevice::WriteOnly);
+		if (img.convertToFormat(QImage::Format_RGB32).save(&out, "JPEG", 88)) {
+			keep(picture, jpeg);
+			keep(cached, jpeg);
+		}
 	}
 	if (size)
 		*size = img.size();

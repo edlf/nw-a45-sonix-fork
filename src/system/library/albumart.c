@@ -185,6 +185,12 @@ static void live_map_remove(int slot) {
 	pthread_mutex_unlock(&live_maps_lock);
 }
 
+void albumart_prefetch(const albumart_t *art) {
+	if (art && art->map) {
+		posix_fadvise(art->map_fd, (off_t)art->map_at, (off_t)art->map_len, POSIX_FADV_WILLNEED);
+	}
+}
+
 bool albumart_faulted(const albumart_t *art) {
 	return art && art->map && live_maps[art->map_slot].faulted;
 }
@@ -230,14 +236,15 @@ static bool take_file_range(albumart_t *out, const char *path, long long offset,
 	int slot = map != MAP_FAILED ? live_map_add(map, len) : -1;
 	if (slot >= 0) {
 		uint8_t *data = (uint8_t *)map + (offset - at);
-		// Exactly the picture's pages, read ahead in one go, and no more: a
-		// fault on a file mapping otherwise reads around itself by the
-		// card's read-ahead (4 MB, 8 MB with POSIX_FADV_SEQUENTIAL), which
-		// for a 100 KB cover is megabytes of audio read for nothing, and
-		// the next cover's tags queue behind it -- a third of a second a
-		// cover while a list fills in.
+		// Only the pages touched, and no more: a fault on a file mapping
+		// otherwise reads around itself by the card's read-ahead (4 MB,
+		// 8 MB with POSIX_FADV_SEQUENTIAL), which for a 100 KB cover is
+		// megabytes of audio read for nothing, and the next cover's tags
+		// queue behind it -- a third of a second a cover while a list
+		// fills in. A caller about to read the whole picture asks for it
+		// in one go with albumart_prefetch(); one that only looks at its
+		// ends (to tell pictures apart) reads two pages.
 		madvise(map, len, MADV_RANDOM);
-		posix_fadvise(fd, (off_t)at, (off_t)len, POSIX_FADV_WILLNEED);
 		if (!is_supported_image(data, size) || live_maps[slot].faulted) {
 			live_map_remove(slot);
 			munmap(map, len);

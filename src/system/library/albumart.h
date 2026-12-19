@@ -51,6 +51,10 @@ bool albumart_load_for_dir(const char *dirpath, albumart_t *out);
 bool albumart_load_candidate(const char *filepath, int index, albumart_t *out);
 bool albumart_load_dir_candidate(const char *dirpath, int index, albumart_t *out);
 
+// About to read all of the picture (to decode it): its pages are read from
+// the card in one go rather than a page per fault. Nothing for a copy.
+void albumart_prefetch(const albumart_t *art);
+
 // True when the card went away while a mapped picture was being read: the
 // bytes read since are zeros, and anything made from them is to be thrown
 // away. Asked after the picture has been used, before albumart_free().
