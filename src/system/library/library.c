@@ -2777,10 +2777,12 @@ static const char *row_by_id_sql(library_list_t kind, const char *value, char *o
 		//
 		// The same first track names the album's artist: its album artist, or
 		// its artist on a file that has none. Lists that show it read it from
-		// here; a window of rows is a dozen lookups on the album index.
-		return "SELECT " ALBUM_GROUP_VALUE ", " ALBUM_GROUP_FIRST("m.path") ","
-			   " " ALBUM_GROUP_FIRST("COALESCE(NULLIF(m.album_artist,''), m.artist)")
-			   " FROM ALBUM_GROUP_TABLE g WHERE rowid=?";
+		// here. The track is found once and both read off it: a subquery for
+		// each was two sorts of the album's tracks a row, 73 ms for a window
+		// of 64 albums on the device.
+		return "SELECT g.album || char(31) || g.album_key, t.path, COALESCE(NULLIF(t.album_artist,''), t.artist)"
+			   " FROM ALBUM_GROUP_TABLE g LEFT JOIN MEDIA_TABLE t ON t.rowid = " ALBUM_GROUP_FIRST("m.rowid")
+			   " WHERE g.rowid=?";
 	case LIBRARY_LIST_ARTISTS:
 		return "SELECT artist, NULL, NULL FROM ARTIST_TABLE WHERE rowid=?";
 	case LIBRARY_LIST_ALBUM_ARTISTS:
