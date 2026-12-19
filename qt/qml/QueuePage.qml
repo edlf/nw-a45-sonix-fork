@@ -55,7 +55,8 @@ Page {
     }
 
     function toggle(row) {
-        var c = chosen
+        // A copy: putting back the same object would not tell the rows.
+        var c = Object.assign({}, chosen)
         if (c[row]) { delete c[row]; chosenCount-- } else { c[row] = true; chosenCount++ }
         chosen = c
     }
