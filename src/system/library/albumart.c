@@ -230,13 +230,20 @@ static bool take_file_range(albumart_t *out, const char *path, long long offset,
 	int slot = map != MAP_FAILED ? live_map_add(map, len) : -1;
 	if (slot >= 0) {
 		uint8_t *data = (uint8_t *)map + (offset - at);
+		// Exactly the picture's pages, read ahead in one go, and no more: a
+		// fault on a file mapping otherwise reads around itself by the
+		// card's read-ahead (4 MB, 8 MB with POSIX_FADV_SEQUENTIAL), which
+		// for a 100 KB cover is megabytes of audio read for nothing, and
+		// the next cover's tags queue behind it -- a third of a second a
+		// cover while a list fills in.
+		madvise(map, len, MADV_RANDOM);
+		posix_fadvise(fd, (off_t)at, (off_t)len, POSIX_FADV_WILLNEED);
 		if (!is_supported_image(data, size) || live_maps[slot].faulted) {
 			live_map_remove(slot);
 			munmap(map, len);
 			close(fd);
 			return false;
 		}
-		posix_fadvise(fd, (off_t)at, (off_t)len, POSIX_FADV_SEQUENTIAL);
 		albumart_free(out);
 		out->data = data;
 		out->size = size;
