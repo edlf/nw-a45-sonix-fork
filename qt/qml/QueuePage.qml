@@ -24,6 +24,11 @@ Page {
     property var chosen: ({})
     property int chosenCount: 0
 
+    // Looked up once for every row.
+    readonly property color foreground: Material.foreground
+    readonly property color accentColour: Material.accentColor
+    readonly property color accent: Material.accent
+
     QueueModel {
         id: queue
         showHistory: !page.selecting && !page.reordering
@@ -53,6 +58,18 @@ Page {
         var c = chosen
         if (c[row]) { delete c[row]; chosenCount-- } else { c[row] = true; chosenCount++ }
         chosen = c
+    }
+
+    function rowClicked(index, playing) {
+        if (reordering)
+            return // the rows are being arranged, not played
+        if (selecting) {
+            if (!playing)
+                toggle(index)
+            return
+        }
+        if (queue.play(index))
+            window.openNowPlaying()
     }
 
     function removeChosen() {
@@ -96,11 +113,25 @@ Page {
             queue.drop(from, before)
     }
 
-    component BarButton: ToolButton {
+    // Made only while shown: a ToolButton is some 5 ms to make, and most of
+    // these are for a mode the page opens out of.
+    component BarButton: Loader {
+        id: slot
         property string glyph
         property bool lit: false
-        icon.source: Look.icon(glyph)
-        icon.color: lit ? Material.accentColor : Material.foreground
+        property bool shown: false
+        property bool usable: true
+        signal clicked()
+        active: shown
+        visible: shown
+        sourceComponent: Component {
+            ToolButton {
+                enabled: slot.usable
+                icon.source: Look.icon(slot.glyph)
+                icon.color: slot.lit ? Material.accentColor : Material.foreground
+                onClicked: slot.clicked()
+            }
+        }
     }
 
     header: Item {
@@ -119,24 +150,24 @@ Page {
             Item { Layout.fillWidth: true }
             // An empty queue has nothing to choose or move.
             BarButton {
-                visible: !page.selecting && !page.reordering && queue.queueCount > 1
+                shown: !page.selecting && !page.reordering && queue.queueCount > 1
                 glyph: "circle-dashed-check"
                 onClicked: page.setMode(true, false)
             }
             BarButton {
-                visible: page.selecting
+                shown: page.selecting
                 glyph: "trash"
-                enabled: page.chosenCount > 0
+                usable: page.chosenCount > 0
                 onClicked: page.removeChosen()
             }
             BarButton {
-                visible: !page.selecting && queue.queueCount > 2
+                shown: !page.selecting && queue.queueCount > 2
                 glyph: "move-vertical"
                 lit: page.reordering
                 onClicked: page.setMode(false, !page.reordering)
             }
             BarButton {
-                visible: page.selecting
+                shown: page.selecting
                 glyph: "x"
                 onClicked: page.setMode(false, false)
             }
@@ -165,7 +196,9 @@ Page {
             font.bold: true
         }
 
-        delegate: ItemDelegate {
+        // A row of plain items, not an ItemDelegate with a layout: a screen
+        // of them is made each time the page opens.
+        delegate: Item {
             id: row
             required property int index
             required property string title
@@ -175,76 +208,97 @@ Page {
             height: 64
             opacity: carry.from === index ? 0.4 : 1
             readonly property bool chosen: page.selecting && page.chosen[index] === true
-
-            background: Rectangle {
-                color: row.chosen ? Qt.alpha(Material.accentColor, 0.25) : row.down ? Appearance.surfacePressed : "transparent"
-            }
-
-            contentItem: RowLayout {
-                spacing: 12
-                // No artwork: a queue is a list of what is coming. The playing
-                // track gets the mark in the accent instead.
-                IconImage {
-                    color: Material.foreground
-                    source: Look.icon(row.playing ? "now-playing" : "music-note")
-                    sourceSize: Qt.size(22, 22)
-                    opacity: row.playing ? 1 : 0.5
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: row.title
-                    font.pixelSize: Look.menuFont
-                    elide: Text.ElideRight
-                    color: row.playing ? Material.accent : row.history ? Look.dim : Material.foreground
-                }
-                IconImage {
-                    color: Material.foreground
-                    visible: page.selecting && !row.playing
-                    source: Look.icon("check")
-                    sourceSize: Qt.size(22, 22)
-                    opacity: row.chosen ? 1 : 0.15
-                }
-                // The handle while reordering: a drag on it carries the row.
-                IconImage {
-                    color: Material.foreground
-                    visible: page.reordering && !row.playing
-                    source: Look.icon("grip-horizontal")
-                    sourceSize: Qt.size(24, 24)
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -12
-                        preventStealing: true
-                        onPressed: { carry.from = row.index; carry.before = row.index }
-                        onPositionChanged: (m) => page.carryTo(this, m.x, m.y)
-                        onReleased: page.carryDrop()
-                        onCanceled: { edgeScroll.step = 0; carry.from = -1 }
-                    }
-                }
-            }
-
             // A long press on the history picks the row up; a drag that goes
             // on from it carries the row, not the list.
-            MouseArea {
+            readonly property bool carries: history && !page.selecting && !page.reordering
+
+            Rectangle {
                 anchors.fill: parent
-                enabled: row.history && !page.selecting && !page.reordering
-                preventStealing: carry.from === row.index
-                onClicked: row.clicked()
-                onPressAndHold: { carry.from = row.index; carry.before = -1 }
-                onPositionChanged: (m) => { if (carry.from === row.index) page.carryTo(this, m.x, m.y) }
-                onReleased: if (carry.from === row.index) page.carryDrop()
-                onCanceled: { edgeScroll.step = 0; carry.from = -1 }
+                color: row.chosen ? Qt.alpha(page.accentColour, 0.25)
+                     : tap.pressed && !row.carries ? Appearance.surfacePressed : "transparent"
             }
 
-            onClicked: {
-                if (page.reordering)
-                    return // the rows are being arranged, not played
-                if (page.selecting) {
-                    if (!row.playing)
-                        page.toggle(index)
-                    return
+            MouseArea {
+                id: tap
+                anchors.fill: parent
+                preventStealing: carry.from === row.index
+                onClicked: page.rowClicked(row.index, row.playing)
+                onPressAndHold: (mouse) => {
+                    if (row.carries) {
+                        carry.from = row.index
+                        carry.before = -1
+                    } else {
+                        mouse.accepted = false // a long press is a tap here
+                    }
                 }
-                if (queue.play(index))
-                    window.openNowPlaying()
+                onPositionChanged: (m) => { if (carry.from === row.index) page.carryTo(this, m.x, m.y) }
+                onReleased: if (carry.from === row.index) page.carryDrop()
+                onCanceled: { edgeScroll.step = 0; if (carry.from === row.index) carry.from = -1 }
+            }
+
+            // No artwork: a queue is a list of what is coming. The playing
+            // track gets the mark in the accent instead.
+            IconImage {
+                id: mark
+                x: 16
+                anchors.verticalCenter: parent.verticalCenter
+                color: page.foreground
+                source: Look.icon(row.playing ? "now-playing" : "music-note")
+                sourceSize: Qt.size(22, 22)
+                opacity: row.playing ? 1 : 0.5
+            }
+            Text {
+                anchors.left: mark.right
+                anchors.leftMargin: 12
+                anchors.right: tail.left
+                anchors.rightMargin: tail.width > 0 ? 12 : 0
+                anchors.verticalCenter: parent.verticalCenter
+                text: row.title
+                font.pixelSize: Look.menuFont
+                elide: Text.ElideRight
+                color: row.playing ? page.accent : row.history ? Look.dim : page.foreground
+            }
+            Row {
+                id: tail
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 12
+                Loader {
+                    active: page.selecting && !row.playing
+                    visible: active
+                    anchors.verticalCenter: parent.verticalCenter
+                    sourceComponent: Component {
+                        IconImage {
+                            color: page.foreground
+                            source: Look.icon("check")
+                            sourceSize: Qt.size(22, 22)
+                            opacity: row.chosen ? 1 : 0.15
+                        }
+                    }
+                }
+                // The handle while reordering: a drag on it carries the row.
+                Loader {
+                    active: page.reordering && !row.playing
+                    visible: active
+                    anchors.verticalCenter: parent.verticalCenter
+                    sourceComponent: Component {
+                        IconImage {
+                            color: page.foreground
+                            source: Look.icon("grip-horizontal")
+                            sourceSize: Qt.size(24, 24)
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -12
+                                preventStealing: true
+                                onPressed: { carry.from = row.index; carry.before = row.index }
+                                onPositionChanged: (m) => page.carryTo(this, m.x, m.y)
+                                onReleased: page.carryDrop()
+                                onCanceled: { edgeScroll.step = 0; carry.from = -1 }
+                            }
+                        }
+                    }
+                }
             }
         }
 
