@@ -821,6 +821,10 @@ static bool pcm_is_lowpower(snd_pcm_t *pcm) {
 // first, and that is what the stop cuts instead.
 #define LOWPOWER_PAD_MARGIN_MS 60
 
+// The low-power device's buffer, KiB: see open_pcm_device_now()
+#define LOWPOWER_BUFFER_KB 1024
+#define LOWPOWER_BUFFER_KB_MAX 2048
+
 // How far the copy is ahead of what is heard: the stream's delay less what
 // still waits in its own buffer.
 static snd_pcm_uframes_t lowpower_lead(snd_pcm_t *pcm) {
@@ -1579,6 +1583,33 @@ static snd_pcm_t *open_pcm_device_now(int channels, int sample_rate, int bits_pe
 	if (!bt_device && !usb_card && sample_rate <= 96000) {
 		period_size = 16384;
 		periods = 4;
+	}
+
+	// The low-power device deeper still. While it plays, the A7s power down
+	// and the Cortex-M4 plays the buffer on its own, waking them once less
+	// than two of its 128 KiB copies are left. With the ~1.5 s above that is
+	// after every copy: the A7s went down and up twice a second, each time a
+	// round of the power controller, which costs power and, once in a couple
+	// of thousand, hung it. 1 MiB (6 s at 44.1 kHz) lets them sleep ~4 s at a
+	// time. What the player does to the samples (EQ, effects) is heard that
+	// much later; stops, seeks and switches drop the buffer and are not.
+	// "audio"/"lowpower_buffer_kb" sets it, up to the driver's 2048.
+	if (!bt_device && !usb_card && frame_bytes > 0 && pcm_is_lowpower(pcm_handle)) {
+		long kb = config_get_int("audio", "lowpower_buffer_kb", LOWPOWER_BUFFER_KB);
+		if (kb < 256) {
+			kb = 256;
+		} else if (kb > LOWPOWER_BUFFER_KB_MAX) {
+			kb = LOWPOWER_BUFFER_KB_MAX;
+		}
+		// periods of at most 256 KiB, the AFE's tick counter's reach
+		period_size = 65536;
+		while (period_size * frame_bytes > 256 * 1024) {
+			period_size /= 2;
+		}
+		periods = (unsigned int)((unsigned long)kb * 1024 / (period_size * frame_bytes));
+		if (periods < 2) {
+			periods = 2;
+		}
 	}
 
 	// The space as it stands before the buffer is sized, for the retry below:
