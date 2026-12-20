@@ -6,6 +6,8 @@ import Sonix.Backend
 // Text from the on-screen keyboard: window.askText(). A heading, the field,
 // and the keys (KeyboardPanel.qml) at the foot of the screen. `entered(text)`
 // with what was typed when the accent key is pressed; nothing when cancelled.
+// Main.qml keeps one, made in the background after start-up, and puts it up
+// again with ask(): making it is some 160 ms, most of it the keys.
 Popup {
     id: entry
     property string title: ""
@@ -16,6 +18,8 @@ Popup {
     // The passphrase shown as typed (the eye by the field).
     property bool revealed: false
     signal entered(string text)
+    // The kept one's caller, for this time only: called as entered is.
+    property var answer: null
     readonly property alias engine: kbEngine
 
     parent: Overlay.overlay
@@ -30,7 +34,27 @@ Popup {
 
     // The screen must not blank while somebody is typing.
     onOpened: App.holdScreen(true)
-    onClosed: App.holdScreen(false)
+    onClosed: {
+        App.holdScreen(false)
+        answer = null
+        keys.hideBubble()
+        keys.closeVariants()
+    }
+
+    // Up again, for another question: props as window.askText() takes them.
+    function ask(props) {
+        title = props.title || ""
+        placeholder = props.placeholder || ""
+        password = props.password === true
+        maxLength = props.maxLength || 256
+        revealed = false
+        text = props.text || ""
+        kbEngine.reset()
+        kbEngine.text = text
+        kbEngine.cursor = text.length
+        syncField()
+        open()
+    }
 
     KeyboardEngine {
         id: kbEngine
@@ -58,8 +82,11 @@ Popup {
 
     function done() {
         kbEngine.flush()
+        var call = answer
         entry.entered(kbEngine.text)
         entry.close()
+        if (call)
+            call(kbEngine.text)
     }
 
     contentItem: Item {
@@ -118,6 +145,7 @@ Popup {
         }
 
         KeyboardPanel {
+            id: keys
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom

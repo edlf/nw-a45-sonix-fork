@@ -97,7 +97,25 @@ ApplicationWindow {
         onTriggered: {
             window.keepPage("NowPlayingPage.qml", (o) => window.keptNowPlaying = o)
             window.keepPage("MusicPage.qml", (o) => window.keptMusic = o)
+            window.keepEntry()
         }
+    }
+    // The keyboard (TextEntry.qml), made once in the same way: askText()
+    // puts it up again.
+    property var keptEntry: null
+    function keepEntry() {
+        var c = Qt.createComponent(Qt.resolvedUrl("TextEntry.qml"), Component.Asynchronous)
+        var make = () => {
+            var inc = c.incubateObject(window, {})
+            if (inc.status === Component.Ready)
+                keptEntry = inc.object
+            else
+                inc.onStatusChanged = (st) => { if (st === Component.Ready) keptEntry = inc.object }
+        }
+        if (c.status === Component.Ready)
+            make()
+        else
+            c.statusChanged.connect((st) => { if (st === Component.Ready) make() })
     }
     // Puts a kept page up: pushed, or, when it is already in the stack
     // below, the pages over it taken off. False when there is none yet.
@@ -173,6 +191,12 @@ ApplicationWindow {
     // placeholder, password (bool), maxLength; done(text) is called with
     // what was typed, not at all when cancelled.
     function askText(props, done) {
+        var e = keptEntry
+        if (e && !e.visible) {
+            e.answer = done || null
+            e.ask(props)
+            return e
+        }
         var o = popup("TextEntry.qml", props)
         if (o && done)
             o.entered.connect(done)
