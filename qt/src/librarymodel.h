@@ -90,6 +90,8 @@ public:
 	// One row's {name, key, file, artist}, read even when it is off screen.
 	Q_INVOKABLE QVariantMap rowAt(int row) const;
 	Q_INVOKABLE void reload();
+	Q_INVOKABLE void emptyRows();
+	Q_INVOKABLE void fillRows();
 
 	// Plays row `row` with the list as the queue. False when nothing started.
 	Q_INVOKABLE bool playRow(int row);
@@ -123,6 +125,7 @@ private:
 	};
 	static const int WINDOW = 64;
 	void scheduleReload();
+	int openIndex();
 	const Row *row(int i) const;
 	void loadAlbumPlaces();
 	void refreshNowPlaying();

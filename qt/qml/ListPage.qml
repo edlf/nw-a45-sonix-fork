@@ -268,6 +268,22 @@ Page {
 
     StackView.onDeactivating: reordering = false
 
+    // The kept album page (Main.qml keptAlbum) with another album: filled
+    // now, before it is shown, at the top, its rows' items reused.
+    function refill(newTitle, newValue) {
+        stopSelection()
+        reordering = false
+        placed = false
+        keepY = -1
+        title = newTitle
+        value = newValue
+        libModel.emptyRows()
+        list.forceLayout()
+        libModel.fillRows()
+        placed = true
+        list.positionViewAtBeginning()
+    }
+
     // Put up again when kept (Main.qml keptLists): as a new one opens, out
     // of choosing or reordering, on what is playing ("Go to the current
     // track") or at the top.

@@ -103,13 +103,67 @@ void LibraryModel::scheduleReload()
 	if (m_reloadPending)
 		return;
 	m_reloadPending = true;
-	QTimer::singleShot(0, this, &LibraryModel::reload);
+	// Not if reload() was called meanwhile, as a refilled page does.
+	QTimer::singleShot(0, this, [this] {
+		if (m_reloadPending)
+			reload();
+	});
 }
 
 void LibraryModel::reload()
 {
 	m_reloadPending = false;
 	beginResetModel();
+	const int n = openIndex();
+	const bool changed = n != m_count || !m_loaded;
+	m_count = n;
+	m_loaded = true;
+	loadAlbumPlaces();
+	endResetModel();
+	if (changed)
+		emit countChanged();
+}
+
+// The same, told as the old rows going and the new ones coming rather than
+// a reset: the list then hands the old rows' items to the new ones instead
+// of making them all again (~10 ms a row on the device), as when the kept
+// album page is filled with another album.
+// In two steps: the list has to lay itself out between them (forceLayout)
+// to have let go of the old items before it makes the new rows.
+void LibraryModel::emptyRows()
+{
+	m_reloadPending = false;
+	if (m_count <= 0)
+		return;
+	beginRemoveRows({}, 0, m_count - 1);
+	m_count = 0;
+	m_windows.clear();
+	m_windowAge.clear();
+	endRemoveRows();
+	emit countChanged();
+}
+
+void LibraryModel::fillRows()
+{
+	m_reloadPending = false;
+	if (m_count > 0)
+		emptyRows();
+	const int n = openIndex();
+	m_loaded = true;
+	if (n > 0) {
+		beginInsertRows({}, 0, n - 1);
+		m_count = n;
+		loadAlbumPlaces();
+		endInsertRows();
+		emit countChanged();
+	} else {
+		loadAlbumPlaces();
+	}
+}
+
+// Opens the index for the query as it stands; returns its row count.
+int LibraryModel::openIndex()
+{
 	library_index_close(m_ix);
 	m_windows.clear();
 	m_windowAge.clear();
@@ -121,14 +175,7 @@ void LibraryModel::reload()
 	m_ix = nothing ? nullptr
 		       : library_index_open((library_list_t)m_kind, (library_filter_t)m_filter,
 					    valued ? v.constData() : nullptr, (library_order_t)m_order, m_desc);
-	const int n = m_ix ? library_index_count(m_ix) : 0;
-	const bool changed = n != m_count || !m_loaded;
-	m_count = n;
-	m_loaded = true;
-	loadAlbumPlaces();
-	endResetModel();
-	if (changed)
-		emit countChanged();
+	return m_ix ? library_index_count(m_ix) : 0;
 }
 
 // Inside one album: where each track sits on its record. On a record of more

@@ -175,7 +175,12 @@ ApplicationWindow {
     // first screen of rows. A list
     // narrowed to an album, an artist or the like is made each time.
     property var keptLists: ({})
+    // And one album's tracks, filled again with the next album opened
+    // while it is not in the stack already.
+    property var keptAlbum: null
     function openKeptList(props) {
+        if (props.kind === 0 && props.filter === 1 && (props.value || "") !== "")
+            return openKeptAlbum(props)
         if ((props.filter || 0) !== 0 || (props.value || "") !== "" || [0, 1, 2, 3, 4, 5, 7].indexOf(props.kind) < 0)
             return false
         var page = keptLists[props.kind]
@@ -191,6 +196,25 @@ ApplicationWindow {
         if (!page)
             return false
         keptLists[props.kind] = page
+        stack.push(page)
+        return true
+    }
+    function openKeptAlbum(props) {
+        var page = keptAlbum
+        if (page) {
+            if (page.StackView.index >= 0)
+                return false
+            page.refill(props.title || "", props.value)
+            stack.push(page)
+            return true
+        }
+        var c = Qt.createComponent(Qt.resolvedUrl("ListPage.qml"))
+        if (c.status !== Component.Ready)
+            return false
+        page = c.createObject(keptPages, Object.assign({ width: keptPages.width, height: keptPages.height }, props))
+        if (!page)
+            return false
+        keptAlbum = page
         stack.push(page)
         return true
     }
