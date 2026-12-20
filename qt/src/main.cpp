@@ -26,6 +26,8 @@
 #include <QTimer>
 
 #include <csignal>
+#include <QSocketNotifier>
+#include <sys/eventfd.h>
 #include <cstdio>
 #include <cstdlib>
 #include <pthread.h>
@@ -92,7 +94,7 @@ static void limit_realtime_share()
 #endif
 }
 
-// What a reboot or a SIGINT does before the process ends: the databases
+// What a reboot, a SIGINT or a SIGTERM does before the process ends: the databases
 // closed and the card unmounted.
 static void release_for_reboot()
 {
@@ -107,7 +109,9 @@ static void release_for_reboot()
 void sonix_reboot()
 {
 	printf("power: rebooting\n");
+	power_note("reboot", "power menu");
 	release_for_reboot();
+	signal(SIGTERM, SIG_DFL); // as power_shutdown(): nothing left to save
 	// Through init, so the daemons stop and the file systems are put away;
 	// the syscall only if init never gets there.
 	int rc = system("reboot");
@@ -161,6 +165,45 @@ static void setup_platform()
 	qputenv("QT_QPA_FONTDIR", SONIX_RESOURCE_DIR "/fonts");
 #endif
 }
+
+#ifndef SONIX_HOST
+// SIGTERM and SIGINT end the event loop, so main() still closes the
+// databases, saves the position, releases the card and notes the stop in the
+// shutdown log. SIGTERM is how init's `reboot` and S90sonix stop end the
+// player. Installed last, once the window exists: eglfs's VT handler takes
+// both signals while the platform starts up and kills the process outright.
+// The handler only writes to an eventfd; the quit happens in the event loop.
+static int g_quit_fd = -1;
+
+static void quit_signal(int)
+{
+	uint64_t one = 1;
+	ssize_t n = write(g_quit_fd, &one, sizeof(one));
+	(void)n;
+}
+
+static void quit_on_term(QCoreApplication *app)
+{
+	g_quit_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+	if (g_quit_fd < 0) {
+		perror("eventfd");
+		return;
+	}
+	auto *notifier = new QSocketNotifier(g_quit_fd, QSocketNotifier::Read, app);
+	QObject::connect(notifier, &QSocketNotifier::activated, app, [] {
+		uint64_t n;
+		ssize_t r = read(g_quit_fd, &n, sizeof(n));
+		(void)r;
+		printf("stopping: asked by a signal\n");
+		QCoreApplication::quit();
+	});
+	struct sigaction sa = {};
+	sa.sa_handler = quit_signal;
+	sigemptyset(&sa.sa_mask);
+	sigaction(SIGTERM, &sa, nullptr);
+	sigaction(SIGINT, &sa, nullptr);
+}
+#endif
 
 int main(int argc, char **argv)
 {
@@ -384,11 +427,15 @@ int main(int argc, char **argv)
 		});
 	}
 
+#ifndef SONIX_HOST
+	quit_on_term(&app);
+#endif
 	printf("Entering main event loop...\n");
 	const int rc = app.exec();
 
 #ifndef SONIX_HOST
 	printf("stopping: releasing the card for a reboot\n");
+	power_note("player stop", NULL);
 	fflush(stdout);
 	release_for_reboot();
 #endif

@@ -32,6 +32,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <signal.h>
 #include <time.h>
 #include <dirent.h>
 #include <sys/stat.h>
@@ -820,7 +821,55 @@ static void rtc_alarm_arm(void) {
 		   battery_first ? "to look at the battery" : "for the automatic shutdown");
 }
 
-void power_shutdown(void) {
+// One line per start and per way down, kept next to the settings file on the
+// internal storage, which survives a reboot (/tmp does not, and the player's
+// log lives there). A start with no way down before it, for the same boot id
+// or a new one, means the player died or the power went without either.
+#define SHUTDOWN_LOG_MAX (32 * 1024)
+
+void power_note(const char *what, const char *why) {
+	const char *cfg = config_path();
+	const char *slash = cfg ? strrchr(cfg, '/') : NULL;
+	if (!slash) {
+		return;
+	}
+	char path[256], old[264];
+	snprintf(path, sizeof(path), "%.*s/shutdown.log", (int)(slash - cfg), cfg);
+	struct stat st;
+	if (stat(path, &st) == 0 && st.st_size > SHUTDOWN_LOG_MAX) {
+		snprintf(old, sizeof(old), "%s.old", path);
+		rename(path, old);
+	}
+	FILE *f = fopen(path, "a");
+	if (!f) {
+		fprintf(stderr, "power: cannot write %s: %s\n", path, strerror(errno));
+		return;
+	}
+	char boot_id[9] = "?";
+	FILE *b = fopen("/proc/sys/kernel/random/boot_id", "r");
+	if (b) {
+		if (!fgets(boot_id, sizeof(boot_id), b)) {
+			strcpy(boot_id, "?");
+		}
+		fclose(b);
+	}
+	char stamp[32] = "?";
+	time_t now = time(NULL);
+	struct tm tm;
+	if (localtime_r(&now, &tm)) {
+		strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S", &tm);
+	}
+	const char *battery = read_battery_percent();
+	fprintf(f, "%s boot %s up %u s battery %s%%: %s%s%s\n", stamp, boot_id, boottime_ms() / 1000u,
+		battery ? battery : "?", what, why ? ", " : "", why ? why : "");
+	fflush(f);
+	fsync(fileno(f));
+	fclose(f);
+}
+
+void power_shutdown(const char *why) {
+	power_note("power off", why);
+
 	// Never in the middle of a card repair: fsck stopped halfway leaves the
 	// card worse than it found it. The power menu does not open meanwhile, so
 	// this is for the automatic shutdowns (idle, empty battery).
@@ -853,6 +902,10 @@ void power_shutdown(void) {
 	printf("power: powering off\n");
 	fflush(NULL);
 
+	// All saved and released: init's SIGTERM may end the process at once
+	// rather than wait on an event loop this thread no longer runs.
+	signal(SIGTERM, SIG_DFL);
+
 	int rc = system("poweroff");
 	(void)rc;
 	sleep(8);
@@ -866,7 +919,7 @@ void power_shutdown(void) {
 static void power_auto_off_now(const char *why) {
 	printf("power: automatic shutdown: %s\n", why);
 	fflush(stdout);
-	power_shutdown();
+	power_shutdown(why);
 }
 
 static void suspend_to_ram(void) {
@@ -1434,6 +1487,7 @@ void power_get_config(power_config_t *out) {
 
 void power_init(const power_config_t *cfg) {
 	g_cfg = *cfg;
+	power_note("player start", NULL);
 	spare_cpu_set(true); // a player that died with the screen dark left it off
 	touch_power(true);	 // and touch inhibited
 	g_screen_on = true;

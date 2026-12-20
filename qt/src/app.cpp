@@ -150,7 +150,7 @@ void App::startPowerTick()
 
 void App::powerOff()
 {
-	power_shutdown();
+	power_shutdown("power menu");
 }
 
 void App::reboot()

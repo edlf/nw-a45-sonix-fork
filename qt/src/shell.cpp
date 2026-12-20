@@ -222,7 +222,7 @@ void Shell::countdownTick()
 	m_countdownTimer.stop();
 	printf("power: battery empty, shutting down\n");
 	fflush(stdout);
-	power_shutdown();
+	power_shutdown("battery empty");
 }
 
 // ---------------------------------------------------------------------------

@@ -78,7 +78,7 @@ static void countdown_cb(lv_timer_t *timer) {
 	countdown_timer = NULL;
 	printf("power: battery empty, shutting down\n");
 	fflush(stdout);
-	power_shutdown();
+	power_shutdown("battery empty");
 }
 
 static void countdown_start(int mv) {

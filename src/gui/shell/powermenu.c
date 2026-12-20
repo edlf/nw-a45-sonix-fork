@@ -98,11 +98,12 @@ void powermenu_request_show(void) { gui_post(async_show_cb, NULL); }
 // than one that takes an extra moment to stop.
 static void do_power_off(void) {
 	printf("power: shutting down\n");
-	power_shutdown();
+	power_shutdown("power menu");
 }
 
 static void do_reboot(void) {
 	printf("power: rebooting\n");
+	power_note("reboot", "power menu");
 	powermenu_release_for_reboot();
 
 	// Through init, the same way down as power_shutdown(). `reboot(RB_AUTOBOOT)`

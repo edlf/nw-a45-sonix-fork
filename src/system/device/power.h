@@ -105,8 +105,13 @@ bool power_charging_held(void);
 // Switches the device off the whole way: the playing position and the clock
 // saved, the card's databases closed and the
 // card unmounted, then `poweroff` through init. Does not return. The power
-// menu and the automatic shutdown both end here.
-void power_shutdown(void);
+// menu and the automatic shutdown both end here. `why` goes into the shutdown
+// log (see power_note).
+void power_shutdown(const char *why);
+
+// Appends "<time> boot <id> up <s> battery <%>: <what>, <why>" to shutdown.log
+// beside the settings file, synced at once. `why` may be NULL.
+void power_note(const char *what, const char *why);
 
 // Powers the device off after `minutes` with no input and nothing playing.
 void power_set_auto_off(bool enabled, uint32_t minutes);
