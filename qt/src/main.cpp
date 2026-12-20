@@ -8,6 +8,7 @@
 #include "app.h"
 #include "registry.h"
 #include "artprovider.h"
+#include "iconprovider.h"
 #include "library.h"
 #include "librarymodel.h"
 #include "player.h"
@@ -252,6 +253,7 @@ int main(int argc, char **argv)
 	// --- The window, before the card: a check of the card is shown in it.
 	QQmlApplicationEngine engine;
 	engine.addImageProvider(QStringLiteral("art"), new ArtProvider);
+	engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
 	qmlRegisterSingletonInstance("Sonix.Backend", 1, 0, "App", ui);
 	qmlRegisterSingletonInstance("Sonix.Backend", 1, 0, "Player", Player::instance());
 	qmlRegisterSingletonInstance("Sonix.Backend", 1, 0, "Library", Library::instance());

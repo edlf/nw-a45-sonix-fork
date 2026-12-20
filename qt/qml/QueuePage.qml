@@ -141,7 +141,7 @@ Page {
             anchors.leftMargin: Look.pad
             anchors.rightMargin: 4
             spacing: 0
-            Label {
+            Text {
                 visible: page.selecting
                 text: page.chosenCount
                 color: Appearance.accent
@@ -174,6 +174,37 @@ Page {
         }
     }
 
+    // What a row's tail Loader shows: the tick while choosing, the grip
+    // while reordering. The Loader's parent is the row.
+    Component {
+        id: tick
+        Image {
+            readonly property Item row: parent ? parent.parent : null
+            source: Look.tinted("check", page.foreground)
+            sourceSize: Qt.size(22, 22)
+            opacity: row && row.chosen ? 1 : 0.15
+        }
+    }
+    // A drag on the grip carries the row.
+    Component {
+        id: grip
+        Image {
+            id: handle
+            readonly property Item row: parent ? parent.parent : null
+            source: Look.tinted("grip-horizontal", page.foreground)
+            sourceSize: Qt.size(24, 24)
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -12
+                preventStealing: true
+                onPressed: { carry.from = handle.row.index; carry.before = handle.row.index }
+                onPositionChanged: (m) => page.carryTo(this, m.x, m.y)
+                onReleased: page.carryDrop()
+                onCanceled: { edgeScroll.step = 0; carry.from = -1 }
+            }
+        }
+    }
+
     ListView {
         id: list
         anchors.fill: parent
@@ -183,7 +214,7 @@ Page {
         ScrollIndicator.vertical: ScrollIndicator {}
 
         section.property: "section"
-        section.delegate: Label {
+        section.delegate: Text {
             required property string section
             width: ListView.view.width
             height: 44
@@ -238,12 +269,13 @@ Page {
 
             // No artwork: a queue is a list of what is coming. The playing
             // track gets the mark in the accent instead.
-            IconImage {
+            // A plain Image of an icon already tinted: an IconImage is some
+            // 2 ms more to make, in every row.
+            Image {
                 id: mark
                 x: 16
                 anchors.verticalCenter: parent.verticalCenter
-                color: page.foreground
-                source: Look.icon(row.playing ? "now-playing" : "music-note")
+                source: Look.tinted(row.playing ? "now-playing" : "music-note", page.foreground)
                 sourceSize: Qt.size(22, 22)
                 opacity: row.playing ? 1 : 0.5
             }
@@ -258,47 +290,15 @@ Page {
                 elide: Text.ElideRight
                 color: row.playing ? page.accent : row.history ? Look.dim : page.foreground
             }
-            Row {
+            // The tick while choosing, the grip while reordering: one
+            // Loader, made for neither most of the time.
+            Loader {
                 id: tail
                 anchors.right: parent.right
                 anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 12
-                Loader {
-                    active: page.selecting && !row.playing
-                    visible: active
-                    anchors.verticalCenter: parent.verticalCenter
-                    sourceComponent: Component {
-                        IconImage {
-                            color: page.foreground
-                            source: Look.icon("check")
-                            sourceSize: Qt.size(22, 22)
-                            opacity: row.chosen ? 1 : 0.15
-                        }
-                    }
-                }
-                // The handle while reordering: a drag on it carries the row.
-                Loader {
-                    active: page.reordering && !row.playing
-                    visible: active
-                    anchors.verticalCenter: parent.verticalCenter
-                    sourceComponent: Component {
-                        IconImage {
-                            color: page.foreground
-                            source: Look.icon("grip-horizontal")
-                            sourceSize: Qt.size(24, 24)
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -12
-                                preventStealing: true
-                                onPressed: { carry.from = row.index; carry.before = row.index }
-                                onPositionChanged: (m) => page.carryTo(this, m.x, m.y)
-                                onReleased: page.carryDrop()
-                                onCanceled: { edgeScroll.step = 0; carry.from = -1 }
-                            }
-                        }
-                    }
-                }
+                active: (page.selecting || page.reordering) && !row.playing
+                sourceComponent: page.selecting ? tick : grip
             }
         }
 
@@ -323,11 +323,12 @@ Page {
             height: Math.max(0, list.height - (queue.queueCount * 64 + 44))
         }
 
-        Label {
+        Text {
             anchors.centerIn: parent
             visible: list.count === 0
             text: Look.t("trackmenu_queue_empty")
             color: Look.dim
+            font.pixelSize: 16
         }
     }
 

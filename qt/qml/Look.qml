@@ -29,6 +29,11 @@ QtObject {
     function icon(name) {
         return "qrc:/icons/" + name + ".svg"
     }
+    // An icon already in its colour, for a plain Image (iconprovider.h): in
+    // a list, where an IconImage is too dear.
+    function tinted(name, colour) {
+        return "image://icon/" + name + "/" + String(colour).substring(1)
+    }
 
     function time(seconds) {
         if (!(seconds > 0))
