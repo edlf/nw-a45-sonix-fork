@@ -104,16 +104,36 @@ AudioPage {
         text: Look.t("peq_headroom_auto").replace("%s", page.gainText(Peq.headroom))
     }
 
+    // A row a band, ~8 ms each to make: the four in sight with the page,
+    // the rest in the background below them.
+    component BandRow: AudioLinkRow {
+        required property var modelData
+        property int band
+        enabled: page.on
+        text: page.bandName(band)
+        value: page.summary(modelData)
+        active: modelData.on
+        onClicked: window.open("PeqBandPage.qml", { band: band })
+    }
     Repeater {
-        model: Peq.bands
-        delegate: AudioLinkRow {
-            required property var modelData
+        model: Peq.bands.slice(0, 4)
+        delegate: BandRow {
             required property int index
-            enabled: page.on
-            text: page.bandName(index)
-            value: page.summary(modelData)
-            active: modelData.on
-            onClicked: window.open("PeqBandPage.qml", { band: index })
+            band: index
+        }
+    }
+    Loader {
+        Layout.fillWidth: true
+        asynchronous: true
+        sourceComponent: Column {
+            Repeater {
+                model: Peq.bands.slice(4)
+                delegate: BandRow {
+                    required property int index
+                    band: index + 4
+                    width: parent ? parent.width : 0
+                }
+            }
         }
     }
 }
