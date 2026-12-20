@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// A thin track, the part up to the value in the accent, and a round handle.
+// A thin track, the part up to the value in the accent, and a square handle.
 T.Slider {
     id: control
 
@@ -17,7 +17,7 @@ T.Slider {
         y: control.topPadding + (control.horizontal ? (control.availableHeight - height) / 2 : control.visualPosition * (control.availableHeight - height))
         implicitWidth: 20
         implicitHeight: 20
-        radius: 10
+        radius: 3
         scale: control.pressed ? 1.2 : 1
         color: control.palette.accent
         opacity: control.enabled ? 1 : 0.4
