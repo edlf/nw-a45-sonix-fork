@@ -159,7 +159,7 @@ AudioPage {
             // The scale, right-aligned against the plot.
             Repeater {
                 model: [12, 6, 0, -6, -12]
-                delegate: Label {
+                delegate: Text {
                     required property int modelData
                     width: board.axis - 8
                     y: board.valueY(modelData * 10) - height / 2
@@ -179,7 +179,7 @@ AudioPage {
                     readonly property bool chosen: index === page.selected
                     anchors.fill: parent
 
-                    Label {
+                    Text {
                         width: board.colW + 6
                         x: board.columnX(band.index) - width / 2
                         y: 2
@@ -188,7 +188,7 @@ AudioPage {
                         font.pixelSize: 13
                         color: band.chosen && page.on ? Appearance.accent : Look.dim
                     }
-                    Label {
+                    Text {
                         width: board.colW + 6
                         x: board.columnX(band.index) - width / 2
                         y: board.height - board.bottomRow + 6
@@ -250,8 +250,8 @@ AudioPage {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
-            Label { text: page.freqLong(Eq.freqs[page.selected]); font.pixelSize: 18 }
-            Label { text: page.longDb(Eq.bands[page.selected]); color: page.ink; font.pixelSize: 16 }
+            Text { text: page.freqLong(Eq.freqs[page.selected]); font.pixelSize: 18; color: Appearance.foreground }
+            Text { text: page.longDb(Eq.bands[page.selected]); color: page.ink; font.pixelSize: 16 }
         }
         SolidButton {
             text: "−"; font.pixelSize: 24

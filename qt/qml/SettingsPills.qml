@@ -1,4 +1,5 @@
 import QtQuick
+import Sonix.Backend
 import QtQuick.Controls
 import QtQuick.Layouts
 
@@ -18,25 +19,24 @@ ColumnLayout {
     Layout.bottomMargin: 8
     spacing: 8
 
-    Label {
+    Text {
         visible: pills.text !== ""
         text: pills.text
         font.pixelSize: 17
+        color: Appearance.foreground
     }
     Flow {
         Layout.fillWidth: true
         spacing: 8
         Repeater {
             model: pills.choices
-            delegate: SolidButton {
+            delegate: Pill {
                 required property var modelData
                 required property int index
                 text: modelData
                 highlighted: index === pills.current
-                font.pixelSize: 16
-                implicitHeight: 48
-                leftPadding: 22
-                rightPadding: 22
+                fontSize: 16
+                sidePadding: 22
                 onClicked: pills.picked(index)
             }
         }

@@ -21,12 +21,12 @@ Flow {
         // Made when shown: a hidden row of pills (replay gain while it is
         // off) costs nothing.
         model: pills.visible ? pills.choices : []
-        delegate: SolidButton {
+        delegate: Pill {
             required property var modelData
             required property int index
             text: modelData
             highlighted: index === pills.current
-            font.pixelSize: 15
+            fontSize: 15
             implicitHeight: 44
             onClicked: pills.picked(index)
         }
