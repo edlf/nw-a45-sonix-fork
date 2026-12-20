@@ -121,6 +121,14 @@ ApplicationWindow {
             openNowPlaying()
         else if (page === "power")
             powerMenu.open()
+        else if (page.startsWith("repair:"))
+            repair.ask(parseInt(page.substring(7)))
+        else if (page.startsWith("popup:")) {
+            // popup:Name or popup:Name|{"json":"props"}
+            var bar = page.indexOf("|")
+            popup(page.substring(6, bar < 0 ? page.length : bar) + ".qml",
+                  bar < 0 ? {} : JSON.parse(page.substring(bar + 1)))
+        }
         else if (page.startsWith("list:"))
             open("ListPage.qml", { title: page, kind: parseInt(page.substring(5)) })
         else if (page.startsWith("play:")) {
