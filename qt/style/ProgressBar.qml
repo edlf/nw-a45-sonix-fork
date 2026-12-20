@@ -32,6 +32,6 @@ T.ProgressBar {
         y: (control.height - height) / 2
         height: 4
         radius: 2
-        color: control.palette.button
+        color: Qt.alpha(control.palette.windowText, 0.18)
     }
 }

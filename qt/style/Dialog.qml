@@ -31,7 +31,7 @@ T.Dialog {
     header: Text {
         text: control.title
         visible: control.title
-        elide: Text.ElideRight
+        wrapMode: Text.Wrap
         font.pixelSize: 20
         font.bold: true
         color: control.palette.windowText

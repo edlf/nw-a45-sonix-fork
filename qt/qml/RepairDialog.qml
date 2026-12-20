@@ -10,7 +10,6 @@ Dialog {
     anchors.centerIn: parent
     width: parent.width - 40
     modal: true
-    // No shadow: Material draws it through a layer, an extra render pass.
     Overlay.modal: Rectangle { color: "#b0000000" }
     closePolicy: Popup.NoAutoClose
     title: Look.t(question === 0 ? "sd_card_repair_ask" : "sd_card_repair_low_battery")

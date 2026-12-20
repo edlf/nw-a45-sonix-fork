@@ -34,7 +34,7 @@ T.Slider {
         Rectangle {
             anchors.fill: parent
             radius: 2
-            color: control.palette.button
+            color: Qt.alpha(control.palette.windowText, 0.18)
         }
         Rectangle {
             x: control.horizontal ? 0 : 0
