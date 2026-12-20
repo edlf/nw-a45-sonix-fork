@@ -11,14 +11,12 @@ Page {
     title: Look.t("musicsettings_now_playing")
     background: null
 
-    component Toggle: SwitchDelegate {
-        Layout.fillWidth: true
-        font.pixelSize: Look.menuFont
-        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
+    component Toggle: SettingsToggle {
+        hairline: false
     }
 
     // What a switch does, under it.
-    component Note: Label {
+    component Note: Text {
         Layout.fillWidth: true
         Layout.leftMargin: Look.pad
         Layout.rightMargin: Look.pad

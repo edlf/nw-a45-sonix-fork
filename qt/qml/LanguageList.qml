@@ -11,25 +11,40 @@ ListView {
     clip: true
     model: Config.languages
     ScrollIndicator.vertical: ScrollIndicator {}
-    delegate: ItemDelegate {
+    // Plain items, not an ItemDelegate: see SettingsLink.qml.
+    delegate: Item {
+        id: row
         required property var modelData
         width: list.width
         height: Look.rowHeight
-        font.pixelSize: Look.menuFont
-        text: modelData.label
-        contentItem: RowLayout {
-            Label {
-                Layout.fillWidth: true
-                text: modelData.label
-                font.pixelSize: Look.menuFont
-                elide: Text.ElideRight
-            }
-            Image {
-                visible: modelData.name === Config.language
+        Rectangle {
+            anchors.fill: parent
+            visible: tap.pressed
+            color: Appearance.surfacePressed
+        }
+        MouseArea {
+            id: tap
+            anchors.fill: parent
+            onClicked: Config.setLanguage(row.modelData.name)
+        }
+        Text {
+            x: Look.pad
+            width: parent.width - 2 * Look.pad - 30
+            anchors.verticalCenter: parent.verticalCenter
+            text: row.modelData.label
+            font.pixelSize: Look.menuFont
+            color: Appearance.foreground
+            elide: Text.ElideRight
+        }
+        Loader {
+            active: row.modelData.name === Config.language
+            anchors.right: parent.right
+            anchors.rightMargin: Look.pad
+            anchors.verticalCenter: parent.verticalCenter
+            sourceComponent: Image {
                 source: Look.tinted("check", "#2ec27e")
                 sourceSize: Qt.size(22, 22)
             }
         }
-        onClicked: Config.setLanguage(modelData.name)
     }
 }

@@ -18,7 +18,9 @@ Flow {
     spacing: 8
 
     Repeater {
-        model: pills.choices
+        // Made when shown: a hidden row of pills (replay gain while it is
+        // off) costs nothing.
+        model: pills.visible ? pills.choices : []
         delegate: SolidButton {
             required property var modelData
             required property int index
