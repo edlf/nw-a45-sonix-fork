@@ -686,20 +686,24 @@ Page {
                     width: parent.width
                     active: row.artistLine
                     visible: active
+                    // The quality badge only on a row that has one.
                     sourceComponent: Component {
-                        Row {
-                            spacing: 6
-                            Image {
+                        Item {
+                            implicitHeight: artistText.implicitHeight
+                            Loader {
                                 id: qualityIcon
+                                active: row.quality > 0
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: row.quality > 0
-                                source: row.quality > 0 ? Look.icon(["", "lossy-quality", "cd-quality", "hifi-quality", "dsd-quality"][row.quality]) : ""
-                                sourceSize: Qt.size(34, 16)
+                                sourceComponent: Image {
+                                    source: Look.icon(["", "lossy-quality", "cd-quality", "hifi-quality", "dsd-quality"][row.quality])
+                                    sourceSize: Qt.size(34, 16)
+                                }
                             }
                             Text {
+                                id: artistText
+                                x: qualityIcon.width > 0 ? qualityIcon.width + 6 : 0
+                                width: parent.width - x
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.parent.width - (qualityIcon.visible ? qualityIcon.width + 6 : 0)
-                                visible: text !== ""
                                 text: row.shownArtist
                                 font.pixelSize: Look.menuSub
                                 color: Look.dim
@@ -719,12 +723,18 @@ Page {
                 anchors.rightMargin: 16
                 height: parent.height
                 spacing: 12
-                Text {
+                // On the track lists only: made for the rows that show it.
+                Loader {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: page.isTracks && row.duration !== "" && !page.selecting && !page.reordering
-                    text: row.duration
-                    color: Look.dim
-                    font.pixelSize: Look.menuSub
+                    active: page.isTracks && row.duration !== "" && !page.selecting && !page.reordering
+                    visible: active
+                    sourceComponent: Component {
+                        Text {
+                            text: row.duration
+                            color: Look.dim
+                            font.pixelSize: Look.menuSub
+                        }
+                    }
                 }
                 Loader {
                     anchors.verticalCenter: parent.verticalCenter
@@ -750,62 +760,67 @@ Page {
                         }
                     }
                 }
-                // The ellipsis, or the grip while reordering: a pressed
-                // circle as the ToolButton it replaces drew.
-                Item {
-                    visible: page.isTracks && !page.selecting
-                    width: 44
-                    height: Look.rowHeight - 24
+                // The ellipsis, or the grip while reordering, on the track
+                // lists only: a pressed tint as the ToolButton it replaces drew.
+                Loader {
+                    active: page.isTracks && !page.selecting
+                    visible: active
                     anchors.verticalCenter: parent.verticalCenter
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 40
-                        height: 40
-                        radius: 20
-                        color: page.rippleColour
-                        visible: menuArea.pressed && !page.reordering
-                    }
-                    Image {
-                        anchors.centerIn: parent
-                        source: Look.tinted(page.reordering ? "grip-horizontal" : "ellipsis-vertical", page.foreground)
-                        sourceSize: Qt.size(24, 24)
-                    }
-                    MouseArea {
-                        id: menuArea
-                        anchors.fill: parent
-                        preventStealing: page.reordering
-                        onClicked: if (!page.reordering) window.openTrackMenu({
-                            path: row.key, name: row.name, artist: row.subtitle,
-                            playlist: page.kind === 6 ? page.value : "",
-                            album: page.isAlbum ? page.value : "",
-                            favourites: page.kind === 5
-                        })
-                        onPressed: if (page.reordering) { reorder.from = row.index; reorder.to = row.index }
-                        onPositionChanged: (m) => {
-                            if (!page.reordering || reorder.from < 0)
-                                return
-                            var p = mapToItem(list.contentItem, m.x, m.y)
-                            var at = list.indexAt(10, p.y)
-                            if (at < 0)
-                                at = p.y < list.contentY + 10 ? 0 : libModel.count - 1
-                            reorder.to = at
-                            var v = mapToItem(list, m.x, m.y)
-                            edgeScroll.step = v.y < 70 ? -18 : v.y > list.height - 70 ? 18 : 0
-                        }
-                        onReleased: {
-                            if (reorder.from < 0)
-                                return
-                            edgeScroll.step = 0
-                            var from = reorder.from, to = reorder.to
-                            reorder.from = -1
-                            if (from >= 0 && to >= 0 && from !== to) {
-                                if (libModel.moveRow(from, to))
-                                    reorder.moved = true
-                                else
-                                    Library.toast("medialist_reorder_failed")
+                    sourceComponent: Component {
+                        Item {
+                            width: 44
+                            height: Look.rowHeight - 24
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: 40
+                                height: 40
+                                radius: 3
+                                color: page.rippleColour
+                                visible: menuArea.pressed && !page.reordering
+                            }
+                            Image {
+                                anchors.centerIn: parent
+                                source: Look.tinted(page.reordering ? "grip-horizontal" : "ellipsis-vertical", page.foreground)
+                                sourceSize: Qt.size(24, 24)
+                            }
+                            MouseArea {
+                                id: menuArea
+                                anchors.fill: parent
+                                preventStealing: page.reordering
+                                onClicked: if (!page.reordering) window.openTrackMenu({
+                                    path: row.key, name: row.name, artist: row.subtitle,
+                                    playlist: page.kind === 6 ? page.value : "",
+                                    album: page.isAlbum ? page.value : "",
+                                    favourites: page.kind === 5
+                                })
+                                onPressed: if (page.reordering) { reorder.from = row.index; reorder.to = row.index }
+                                onPositionChanged: (m) => {
+                                    if (!page.reordering || reorder.from < 0)
+                                        return
+                                    var p = mapToItem(list.contentItem, m.x, m.y)
+                                    var at = list.indexAt(10, p.y)
+                                    if (at < 0)
+                                        at = p.y < list.contentY + 10 ? 0 : libModel.count - 1
+                                    reorder.to = at
+                                    var v = mapToItem(list, m.x, m.y)
+                                    edgeScroll.step = v.y < 70 ? -18 : v.y > list.height - 70 ? 18 : 0
+                                }
+                                onReleased: {
+                                    if (reorder.from < 0)
+                                        return
+                                    edgeScroll.step = 0
+                                    var from = reorder.from, to = reorder.to
+                                    reorder.from = -1
+                                    if (from >= 0 && to >= 0 && from !== to) {
+                                        if (libModel.moveRow(from, to))
+                                            reorder.moved = true
+                                        else
+                                            Library.toast("medialist_reorder_failed")
+                                    }
+                                }
+                                onCanceled: { edgeScroll.step = 0; reorder.from = -1 }
                             }
                         }
-                        onCanceled: { edgeScroll.step = 0; reorder.from = -1 }
                     }
                 }
             }
