@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -196,13 +195,13 @@ Item {
                     width: 88
                     height: 88
                     radius: 0
-                    color: on ? Material.accent : area.pressed ? Appearance.surfacePressed : Qt.darker(Appearance.surfacePressed, Appearance.dark ? 0.85 : 1.05)
+                    color: on ? Appearance.accent : area.pressed ? Appearance.surfacePressed : Qt.darker(Appearance.surfacePressed, Appearance.dark ? 0.85 : 1.05)
                     opacity: held ? 0.4 : 1
                     IconImage {
                         anchors.centerIn: parent
                         source: Look.icon(QuickPanel.rev >= 0 ? QuickPanel.icon(circle.button) : "")
                         sourceSize: Qt.size(32, 32)
-                        color: circle.on ? "white" : circle.Material.foreground
+                        color: circle.on ? "white" : Appearance.foreground
                     }
                     MouseArea {
                         id: area
@@ -243,7 +242,7 @@ Item {
             IconImage {
                 source: Look.icon("sun")
                 sourceSize: Qt.size(24, 24)
-                color: Material.foreground
+                color: Appearance.foreground
             }
             Slider {
                 id: brightness
@@ -343,7 +342,7 @@ Item {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 icon.source: Look.icon(["repeat-off", "repeat", "repeat-1", "shuffle", "shuffle-repeat"][Player.mode] || "repeat-off")
-                icon.color: Player.mode === 0 ? Look.dim : Material.accent
+                icon.color: Player.mode === 0 ? Look.dim : Appearance.accent
                 icon.width: 28
                 icon.height: 28
                 onClicked: Player.cycleMode()
@@ -362,11 +361,10 @@ Item {
                     width: 84
                     height: 84
                     flat: true
-                    Material.elevation: 0
                     icon.source: Look.icon(Player.playing ? "pause" : "play")
                     icon.width: 36
                     icon.height: 36
-                    icon.color: Material.accent
+                    icon.color: Appearance.accent
                     background: Rectangle { radius: 42; color: Appearance.dark ? "white" : Appearance.surfacePressed }
                     onClicked: Player.playPause()
                 }
@@ -402,7 +400,7 @@ Item {
             anchors.centerIn: parent
             source: Look.icon("control-center-line")
             sourceSize: Qt.size(48, 24)
-            color: Material.foreground
+            color: Appearance.foreground
         }
         MouseArea {
             anchors.fill: parent

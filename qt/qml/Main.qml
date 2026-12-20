@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -11,12 +10,24 @@ ApplicationWindow {
     visible: true
     title: "Sonix"
 
-    // The user's choices (Settings > Appearance).
-    Material.theme: Appearance.dark ? Material.Dark : Material.Light
-    Material.accent: Appearance.accent
-    Material.primary: Appearance.bar
-    Material.background: Appearance.background
-    Material.foreground: Appearance.foreground
+    // The user's choices (Settings > Appearance), as the palette the
+    // controls' style (style/) draws with. A control or a part of a page
+    // sets one of these to differ (palette.accent: Look.warn).
+    palette {
+        window: Appearance.background
+        windowText: Appearance.foreground
+        base: Appearance.surface
+        alternateBase: Qt.alpha(Appearance.foreground, 0.08) // the rows' hairlines
+        text: Appearance.foreground
+        button: Appearance.surface
+        buttonText: Appearance.foreground
+        mid: Appearance.surfacePressed
+        accent: Appearance.accent
+        highlight: Appearance.accent
+        highlightedText: "white"
+        placeholderText: Appearance.dim
+    }
+    font.pixelSize: 16
 
     header: TopBar {
         canGoBack: stack.depth > 1

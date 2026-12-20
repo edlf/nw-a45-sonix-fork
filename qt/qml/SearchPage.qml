@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -61,7 +60,7 @@ Page {
             icon.source: Look.icon("search")
             text: page.query !== "" ? page.query : Look.t("search")
             font.pixelSize: 19
-            Material.foreground: page.query !== "" ? Material.foreground : Look.dim
+            palette.buttonText: page.query !== "" ? Appearance.foreground : Look.dim
             onClicked: page.ask()
             ToolButton {
                 anchors.right: parent.right
@@ -114,7 +113,7 @@ Page {
                     color: Appearance.surface
                     radius: 4
                     IconImage {
-                        color: Material.foreground
+                        color: Appearance.foreground
                         anchors.centerIn: parent
                         source: Look.icon(row.kind === 0 ? "music-2" : row.kind === 1 ? "album" : "artist")
                         sourceSize: Qt.size(22, 22)
@@ -144,7 +143,7 @@ Page {
                     }
                 }
                 IconImage {
-                    color: Material.foreground
+                    color: Appearance.foreground
                     visible: row.kind !== 0
                     source: Look.icon("chevron-right")
                     sourceSize: Qt.size(20, 20)

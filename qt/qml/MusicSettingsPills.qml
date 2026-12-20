@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -26,14 +25,13 @@ Flow {
             flat: true
             text: modelData.label
             font.pixelSize: 15
-            Material.elevation: 0
             topInset: 0
             bottomInset: 0
             implicitHeight: 40
-            Material.foreground: modelData.on ? "white" : Material.foreground
+            palette.accent: modelData.on ? "white" : Appearance.foreground
             background: Rectangle {
                 radius: 20
-                color: pill.modelData.on ? pill.Material.accentColor : pill.down ? Appearance.surfacePressed : Appearance.surface
+                color: pill.modelData.on ? Appearance.accent : pill.down ? Appearance.surfacePressed : Appearance.surface
             }
             onClicked: flow.picked(index)
         }

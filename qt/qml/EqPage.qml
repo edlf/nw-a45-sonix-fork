@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -15,7 +14,7 @@ AudioPage {
 
     readonly property bool on: Sound.eqEnabled
     property int selected: 5
-    readonly property color ink: on ? Material.accent : Look.dim
+    readonly property color ink: on ? Appearance.accent : Look.dim
 
     // "+3,5", "-12", "0" above a band; "+3,5 dB" in the band card. The decimal
     // comma follows the base interface, as on the parametric's page.
@@ -187,7 +186,7 @@ AudioPage {
                         horizontalAlignment: Text.AlignHCenter
                         text: page.shortDb(band.tenths)
                         font.pixelSize: 13
-                        color: band.chosen && page.on ? Material.accent : Look.dim
+                        color: band.chosen && page.on ? Appearance.accent : Look.dim
                     }
                     Label {
                         width: board.colW + 6

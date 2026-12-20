@@ -1,6 +1,6 @@
 import QtQuick
+import Sonix.Backend
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 // A named value on a slider: the name and the value above, the slider below.
@@ -31,7 +31,7 @@ ColumnLayout {
         Label { text: box.text; font.pixelSize: 17; Layout.fillWidth: true; elide: Text.ElideRight }
         Label {
             text: box.valueText
-            color: Material.accent
+            color: Appearance.accent
             font.pixelSize: 16
             visible: !box.valueTappable
         }
@@ -39,7 +39,7 @@ ColumnLayout {
             visible: box.valueTappable
             text: box.valueText
             font.pixelSize: 16
-            Material.foreground: Material.accent
+            palette.buttonText: Appearance.accent
             topPadding: 4; bottomPadding: 4
             leftPadding: 12; rightPadding: 12
             implicitHeight: 36

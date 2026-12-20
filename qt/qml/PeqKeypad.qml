@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 // The keypad behind a tapped gain, Q or preamp: what is typed goes in as it
@@ -25,7 +24,6 @@ Dialog {
     height: parent.height
     modal: true
     padding: Look.pad
-    Material.elevation: 0
     background: Rectangle { color: "#101014" }
 
     function flipSign() {

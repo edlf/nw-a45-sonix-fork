@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -27,7 +26,6 @@ Popup {
     modal: true
     padding: 0
     closePolicy: Popup.CloseOnEscape
-    Material.elevation: 0
     background: Rectangle { color: Appearance.background }
 
     // The screen must not blank while somebody is typing.

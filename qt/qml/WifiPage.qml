@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -64,7 +63,7 @@ Page {
         Layout.leftMargin: Look.pad
         font.pixelSize: 14
         font.bold: true
-        color: Material.accent
+        color: Appearance.accent
     }
 
     component NetworkRow: ItemDelegate {
@@ -85,7 +84,7 @@ Page {
             IconImage {
                 source: Look.icon(["wifi-zero", "wifi-low", "wifi-high", "wifi-max"][Math.max(0, Math.min(3, row.net.bars || 0))])
                 sourceSize: Qt.size(28, 28)
-                color: row.net.current ? row.Material.accent : row.Material.foreground
+                color: row.net.current ? Appearance.accent : Appearance.foreground
                 // Saved, but not on the air right now.
                 opacity: !row.net.current && !row.net.signal ? 0.4 : 1
             }
@@ -103,7 +102,7 @@ Page {
                     visible: row.stateText !== ""
                     text: row.stateText
                     font.pixelSize: 14
-                    color: row.net.current ? row.Material.accent : Look.dim
+                    color: row.net.current ? Appearance.accent : Look.dim
                     elide: Text.ElideRight
                 }
             }
@@ -246,7 +245,6 @@ Page {
 
     Menu {
         id: rowMenu
-        Material.elevation: 0
         MenuItem {
             visible: page.menuCurrent
             height: visible ? implicitHeight : 0

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -37,7 +36,7 @@ Page {
         width: parent.width - 4 * Look.pad
         spacing: 14
         IconImage {
-            color: Material.foreground
+            color: Appearance.foreground
             Layout.alignment: Qt.AlignHCenter
             source: Look.icon("music-note")
             sourceSize: Qt.size(64, 64)
@@ -47,7 +46,7 @@ Page {
             text: page.found
             font.pixelSize: 64
             font.bold: true
-            color: Material.accent
+            color: Appearance.accent
         }
         Label {
             Layout.fillWidth: true
@@ -84,7 +83,7 @@ Page {
         palette.buttonText: "white"
         background: Rectangle {
             radius: 12
-            color: page.running ? "#d2423a" : Material.accentColor
+            color: page.running ? "#d2423a" : Appearance.accent
         }
         onClicked: {
             if (page.running)

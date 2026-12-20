@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import Sonix.Backend
 
 // The menu of a track: window.openTrackMenu(props).
@@ -29,7 +28,6 @@ Menu {
     property string album
     property bool findPlaylists: false
 
-    Material.elevation: 0
     parent: Overlay.overlay
     x: (parent.width - width) / 2
     y: (parent.height - height) / 2
@@ -57,33 +55,33 @@ Menu {
         Library.toast(Playlists.removeTrack(name, file) ? "medialist_track_removed" : "medialist_remove_failed")
     }
 
-    MenuEntry {
+    MenuItem {
         visible: menu.fromPlayer
         height: visible ? implicitHeight : 0
         text: Look.t("trackmenu_queue")
         onTriggered: window.open("QueuePage.qml", {})
     }
-    MenuEntry {
+    MenuItem {
         visible: !menu.fromPlayer
         height: visible ? implicitHeight : 0
         text: Look.t(menu.favourite ? "remove_from_favourites" : "medialist_add_to_favourites")
         // No notice: the change itself is the feedback.
         onTriggered: Tracks.toggleFavourite(menu.file, menu.name, menu.artist)
     }
-    MenuEntry {
+    MenuItem {
         visible: !menu.fromPlayer
         height: visible ? implicitHeight : 0
         text: Look.t("add_to_queue")
         onTriggered: nav.enqueue([menu.file])
     }
     // Inside a playlist the useful action is the opposite one.
-    MenuEntry {
+    MenuItem {
         visible: menu.playlist !== ""
         height: visible ? implicitHeight : 0
         text: Look.t("medialist_remove_from_playlist")
         onTriggered: menu.removeFrom(menu.playlist)
     }
-    MenuEntry {
+    MenuItem {
         visible: menu.playlist === "" && menu.file !== ""
         height: visible ? implicitHeight : 0
         text: Look.t("add_to_playlist")
@@ -91,7 +89,7 @@ Menu {
     }
     // One playlist holds it: it leaves that one; several: a second menu
     // names them.
-    MenuEntry {
+    MenuItem {
         visible: menu.holding.length > 0
         height: visible ? implicitHeight : 0
         text: Look.t("medialist_remove_from_playlist")
@@ -103,17 +101,17 @@ Menu {
         }
     }
     // Not when this list already is that album.
-    MenuEntry {
+    MenuItem {
         visible: menu.file !== "" && (menu.fromPlayer || (menu.albumValue !== "" && menu.albumValue !== menu.album))
         height: visible ? implicitHeight : 0
         text: Look.t("show_album")
         onTriggered: menu.showAlbum()
     }
-    MenuEntry {
+    MenuItem {
         text: Look.t("details")
         onTriggered: window.open("TrackDetailsPage.qml", { path: menu.path })
     }
-    MenuEntry {
+    MenuItem {
         visible: menu.fromPlayer
         height: visible ? implicitHeight : 0
         text: Look.t("settings")

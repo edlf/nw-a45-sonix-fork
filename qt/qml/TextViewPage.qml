@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import Sonix.Backend
 
 // A text file to read (textview.c): UTF-8 or Windows-1252, the first 128 KB

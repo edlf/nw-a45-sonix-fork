@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -23,12 +22,12 @@ Popup {
             Layout.fillWidth: true
             from: 0; to: 100
             value: Status.volume
-            Material.accent: Status.volume > Look.volumeWarn ? Look.warn : Material.Teal
+            palette.accent: Status.volume > Look.volumeWarn ? Look.warn : "#009688"
         }
         Label {
             text: Status.volume
             font.pixelSize: 20
-            color: Status.volume > Look.volumeWarn ? Look.warn : Material.foreground
+            color: Status.volume > Look.volumeWarn ? Look.warn : Appearance.foreground
         }
     }
 

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -55,7 +54,7 @@ AudioPage {
     }
 
     IconImage {
-        color: Material.foreground
+        color: Appearance.foreground
         Layout.alignment: Qt.AlignHCenter
         Layout.topMargin: 40
         source: Look.icon("usb-audio-out")

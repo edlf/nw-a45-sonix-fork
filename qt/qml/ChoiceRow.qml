@@ -1,6 +1,6 @@
 import QtQuick
+import Sonix.Backend
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 // A setting with a few named values: the row shows the current one and opens
@@ -26,7 +26,7 @@ ItemDelegate {
         Label {
             Layout.fillWidth: row.text === ""
             text: row.choices.length > row.current && row.current >= 0 ? row.choices[row.current].label : ""
-            color: Material.accent
+            color: Appearance.accent
             font.pixelSize: Look.menuValue
             horizontalAlignment: Text.AlignRight
         }
@@ -37,7 +37,6 @@ ItemDelegate {
 
     Menu {
         id: menu
-        Material.elevation: 0
         Repeater {
             model: row.choices
             delegate: MenuItem {

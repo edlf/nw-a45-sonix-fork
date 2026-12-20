@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import Sonix.Backend
 
@@ -49,12 +48,12 @@ Item {
             width: 44
             height: 44
             radius: 22
-            color: pull.armed ? Material.accentColor : Appearance.surface
+            color: pull.armed ? Appearance.accent : Appearance.surface
             IconImage {
                 anchors.centerIn: parent
                 source: Look.icon("chevron-down")
                 sourceSize: Qt.size(24, 24)
-                color: Material.foreground
+                color: Appearance.foreground
                 rotation: pull.armed ? 180 : 0
             }
         }

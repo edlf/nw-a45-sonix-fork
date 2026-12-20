@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -24,10 +23,9 @@ Popup {
     height: parent ? parent.height : 800
     modal: true
     closePolicy: Popup.NoAutoClose
-    Material.elevation: 0
     padding: Look.pad
     topPadding: Look.pad * 2
-    background: Rectangle { color: setup.Material.backgroundColor }
+    background: Rectangle { color: Appearance.background }
 
     onOpened: Wifi.setupBegin()
 
@@ -100,7 +98,7 @@ Popup {
                     IconImage {
                         source: Look.icon(["wifi-zero", "wifi-low", "wifi-high", "wifi-max"][Math.max(0, Math.min(3, row.modelData.bars))])
                         sourceSize: Qt.size(28, 28)
-                        color: row.Material.foreground
+                        color: Appearance.foreground
                     }
                     Label {
                         Layout.fillWidth: true

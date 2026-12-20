@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -92,7 +91,7 @@ Page {
             Label {
                 visible: page.selecting
                 text: page.chosenCount
-                color: Material.accent
+                color: Appearance.accent
                 font.pixelSize: 18
             }
             Item { Layout.fillWidth: true }
@@ -136,7 +135,7 @@ Page {
             readonly property bool chosen: page.selecting && page.chosen[index] === true
 
             background: Rectangle {
-                color: row.chosen ? Qt.alpha(Material.accentColor, 0.25) : row.down ? Appearance.surfacePressed : "transparent"
+                color: row.chosen ? Qt.alpha(Appearance.accent, 0.25) : row.down ? Appearance.surfacePressed : "transparent"
                 Rectangle {
                     visible: row.playing
                     x: 4
@@ -144,7 +143,7 @@ Page {
                     height: 40
                     radius: 2.5
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Material.accentColor
+                    color: Appearance.accent
                 }
             }
             contentItem: RowLayout {
@@ -155,7 +154,7 @@ Page {
                     color: row.isDir ? "transparent" : Appearance.surface
                     radius: 4
                     IconImage {
-                        color: Material.foreground
+                        color: Appearance.foreground
                         anchors.centerIn: parent
                         source: Look.icon(row.isDir ? "folder" : "music-note")
                         sourceSize: row.isDir ? Qt.size(30, 30) : Qt.size(22, 22)
@@ -175,10 +174,10 @@ Page {
                     text: row.name
                     font.pixelSize: Look.menuFont
                     elide: Text.ElideRight
-                    color: row.playing ? Material.accent : Material.foreground
+                    color: row.playing ? Appearance.accent : Appearance.foreground
                 }
                 IconImage {
-                    color: Material.foreground
+                    color: Appearance.foreground
                     visible: page.selecting
                     source: Look.icon("check")
                     sourceSize: Qt.size(22, 22)

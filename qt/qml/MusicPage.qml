@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -63,7 +62,7 @@ Page {
                 text: Look.t("search")
                 font.pixelSize: Look.menuFont
                 implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
-                Material.foreground: Look.dim
+                palette.buttonText: Look.dim
                 onClicked: window.open("SearchPage.qml", {})
             }
             ToolButton {
@@ -102,7 +101,7 @@ Page {
     // opens with tiles under the fold.
     IconImage {
         id: moreHint
-        color: Material.foreground
+        color: Appearance.foreground
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 20 - travel
@@ -152,7 +151,7 @@ Page {
         spacing: 22
         visible: !list.visible
         IconImage {
-            color: Material.foreground
+            color: Appearance.foreground
             Layout.alignment: Qt.AlignHCenter
             source: Look.icon(Library.cardAvailable ? "music-note" : "sd-card")
             sourceSize: Qt.size(64, 64)

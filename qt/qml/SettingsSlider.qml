@@ -1,6 +1,6 @@
 import QtQuick
+import Sonix.Backend
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 // A setting with a few steps: its name and the value now on one line, the
@@ -31,7 +31,7 @@ ColumnLayout {
         Label {
             Layout.fillWidth: row.text === ""
             text: row.labels.length > slider.value ? row.labels[slider.value] : ""
-            color: Material.accent
+            color: Appearance.accent
             font.pixelSize: 16
         }
     }

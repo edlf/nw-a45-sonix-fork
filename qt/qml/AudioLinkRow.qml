@@ -1,6 +1,6 @@
 import QtQuick
+import Sonix.Backend
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 
@@ -26,13 +26,13 @@ ItemDelegate {
         Label {
             visible: row.value !== ""
             text: row.value
-            color: Material.accent
+            color: Appearance.accent
             font.pixelSize: Look.menuValue
         }
         IconImage {
             source: Look.icon("chevron-right")
             sourceSize: Qt.size(20, 20)
-            color: row.active ? row.Material.accent : Look.dim
+            color: row.active ? Appearance.accent : Look.dim
         }
     }
 }

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import Sonix.Backend
 
@@ -24,7 +23,7 @@ Rectangle {
     signal canceled()
 
     radius: 6
-    color: lit ? Material.accent : area.pressed ? Appearance.surfacePressed : Appearance.surface
+    color: lit ? Appearance.accent : area.pressed ? Appearance.surfacePressed : Appearance.surface
 
     // Plain Text and a glyph made only for a key that has one: a keyboard is
     // some 35 keys, made each time it comes up.
@@ -33,7 +32,7 @@ Rectangle {
         visible: key.glyph === ""
         text: key.text
         font.pixelSize: key.fontSize
-        color: key.lit ? "white" : key.Material.foreground
+        color: key.lit ? "white" : Appearance.foreground
         horizontalAlignment: Text.AlignHCenter
         lineHeight: 0.9
     }
@@ -43,7 +42,7 @@ Rectangle {
         sourceComponent: IconImage {
             source: Look.icon(key.glyph)
             sourceSize: Qt.size(24, 24)
-            color: key.lit ? "white" : key.Material.foreground
+            color: key.lit ? "white" : Appearance.foreground
         }
     }
 

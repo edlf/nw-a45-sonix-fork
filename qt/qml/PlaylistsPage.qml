@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -102,7 +101,7 @@ Page {
             icon.source: Look.icon("plus")
             text: Look.t("playlist_new_playlist")
             font.pixelSize: 18
-            Material.foreground: Material.accent
+            palette.buttonText: Appearance.accent
             onClicked: page.create()
         }
 
@@ -115,7 +114,7 @@ Page {
             contentItem: RowLayout {
                 spacing: 12
                 IconImage {
-                    color: Material.foreground
+                    color: Appearance.foreground
                     source: Look.icon("files-playlist")
                     sourceSize: Qt.size(26, 26)
                 }
@@ -141,7 +140,6 @@ Page {
                     onClicked: rowMenu.popup()
                     Menu {
                         id: rowMenu
-                        Material.elevation: 0
                         MenuItem { text: Look.t("rename"); onTriggered: page.rename(row.modelData.name) }
                         MenuItem { text: Look.t("delete"); onTriggered: page.remove(row.modelData.name) }
                         MenuItem {

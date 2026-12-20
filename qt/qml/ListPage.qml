@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -41,10 +40,10 @@ Page {
 
     // The colours the rows use, looked up once for the page rather than
     // through Material's attached object on every row.
-    readonly property color foreground: Material.foreground
-    readonly property color accentColour: Material.accentColor
-    readonly property color accent: Material.accent
-    readonly property color rippleColour: Material.rippleColor
+    readonly property color foreground: Appearance.foreground
+    readonly property color accentColour: Appearance.accent
+    readonly property color accent: Appearance.accent
+    readonly property color rippleColour: Qt.alpha(Appearance.foreground, 0.12)
 
     property int sortChoice: Library.sortChoice(kind, filter)
     readonly property bool barShown: selecting || wantAlbum || (wantReorder && libModel.count > 1)
@@ -285,7 +284,7 @@ Page {
         sourceComponent: Component {
             ToolButton {
                 icon.source: Look.icon(slot.glyph)
-                icon.color: slot.lit ? Material.accentColor : Material.foreground
+                icon.color: slot.lit ? Appearance.accent : Appearance.foreground
                 onClicked: slot.clicked()
             }
         }
@@ -304,7 +303,7 @@ Page {
                 visible: page.selecting
                 text: page.chosenCount
                 font.pixelSize: 18
-                color: Material.accent
+                color: Appearance.accent
             }
             Item { Layout.fillWidth: true }
 
@@ -407,7 +406,6 @@ Page {
         id: playMenuMaker
         Menu {
             id: playMenu
-            Material.elevation: 0
             MenuItem { text: Look.t("medialist_play_in_random_order"); onTriggered: page.playAll(true) }
             MenuItem { text: Look.t("medialist_play_in_sequence"); onTriggered: page.playAll(false) }
             MenuItem {
@@ -424,7 +422,6 @@ Page {
         id: sortMenuMaker
         Menu {
             id: sortMenu
-            Material.elevation: 0
             Repeater {
                 model: Library.sortCanYear(page.kind, page.filter) ? 6 : 4
                 delegate: MenuItem {
@@ -456,7 +453,7 @@ Page {
                 color: Appearance.surface
                 radius: 6
                 IconImage {
-                    color: Material.foreground
+                    color: Appearance.foreground
                     anchors.centerIn: parent
                     source: Look.icon("album")
                     sourceSize: Qt.size(64, 64)
@@ -488,7 +485,7 @@ Page {
                 visible: text !== ""
                 text: page.albumInfo.artist || ""
                 font.pixelSize: 18
-                color: Material.accent
+                color: Appearance.accent
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
             }
@@ -824,7 +821,7 @@ Page {
             parent: list.contentItem
             width: list.width
             height: 3
-            color: Material.accentColor
+            color: Appearance.accent
             y: {
                 var item = list.itemAtIndex(reorder.to)
                 return item ? (reorder.to > reorder.from ? item.y + item.height - 2 : item.y - 1) : -10
@@ -870,7 +867,6 @@ Page {
         sourceComponent: Component {
             RoundButton {
                 id: bin
-                Material.elevation: 0
                 icon.source: Look.icon("trash")
                 icon.color: "white"
                 background: Rectangle { radius: 36; color: bin.down ? "#a8322b" : Look.warn }
@@ -920,7 +916,7 @@ Page {
             width: 120
             height: 112
             radius: 16
-            color: Material.accentColor
+            color: Appearance.accent
             visible: letterArea.pressed && hintLabel.text !== ""
             Label {
                 id: hintLabel

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -84,7 +83,7 @@ ToolBar {
             visible: Shell.usbAudio || Shell.headphones
             source: Look.icon(Shell.usbAudio ? "usb-audio-out" : "headphones")
             sourceSize: Qt.size(18, 18)
-            color: Material.foreground
+            color: Appearance.foreground
         }
         // The radios: hidden while off, faded while on with nothing on the
         // other end; Bluetooth in the colour of the codec it carries.
@@ -92,7 +91,7 @@ ToolBar {
             visible: Status.bluetoothOn
             source: Look.icon("bluetooth")
             sourceSize: Qt.size(18, 18)
-            color: Shell.codecColor !== "" ? Shell.codecColor : Material.foreground
+            color: Shell.codecColor !== "" ? Shell.codecColor : Appearance.foreground
             opacity: Status.bluetoothConnected ? 1 : 0.4
         }
         IconImage {
@@ -100,13 +99,13 @@ ToolBar {
             source: Look.icon(Status.wifiBars < 0 ? "wifi-max"
                     : ["wifi-zero", "wifi-low", "wifi-high", "wifi-max"][Status.wifiBars])
             sourceSize: Qt.size(18, 18)
-            color: Material.foreground
+            color: Appearance.foreground
             opacity: Status.wifiBars < 0 ? 0.4 : 1
         }
         Label {
             text: Status.volume
             font.pixelSize: 15
-            color: Status.volume > Look.volumeWarn ? Look.warn : Material.foreground
+            color: Status.volume > Look.volumeWarn ? Look.warn : Appearance.foreground
         }
         BatteryIcon {}
     }

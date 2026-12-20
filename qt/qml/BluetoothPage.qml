@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -116,7 +115,7 @@ Page {
             text: Look.t(d.text || "")
             font.pixelSize: 14
             font.bold: true
-            color: Material.accent
+            color: Appearance.accent
         }
     }
 
@@ -156,7 +155,7 @@ Page {
                 IconImage {
                     source: Look.icon("bluetooth-status")
                     sourceSize: Qt.size(26, 26)
-                    color: row.d.connected ? row.Material.accent : row.Material.foreground
+                    color: row.d.connected ? Appearance.accent : Appearance.foreground
                     opacity: row.isPaired ? 1 : 0.6
                 }
                 // The name, without the address: what matters is the name and
@@ -171,7 +170,7 @@ Page {
                     visible: row.d.connected === true
                     text: Look.t("connected")
                     font.pixelSize: 14
-                    color: row.Material.accent
+                    color: Appearance.accent
                 }
                 ToolButton {
                     visible: row.isPaired
@@ -257,7 +256,6 @@ Page {
 
     Menu {
         id: deviceMenu
-        Material.elevation: 0
         MenuItem {
             text: page.menuConnected ? Look.t("disconnect") : Look.t("connect")
             onTriggered: {

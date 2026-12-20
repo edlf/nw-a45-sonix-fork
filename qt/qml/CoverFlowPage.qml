@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 

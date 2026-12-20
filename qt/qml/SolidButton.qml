@@ -1,19 +1,15 @@
 import QtQuick
+import Sonix.Backend
 import QtQuick.Controls
-import QtQuick.Controls.Material
 
-// A Material button with a plain background. Material's own raised button
-// draws through a layer and a shader for its shadow: an extra render pass for
-// every button on screen, which the Mali-450's single pixel processor pays for
-// on every frame.
+// A button on a square slab of the surface (the style's own is rounded).
 Button {
     id: control
-    Material.elevation: 0
     background: Rectangle {
         implicitWidth: 64
         implicitHeight: 48
         radius: 0
-        color: control.highlighted ? control.Material.accentColor
+        color: control.highlighted ? Appearance.accent
              : control.down ? "#34343e" : "#24242c"
         opacity: control.enabled ? 1 : 0.5
     }

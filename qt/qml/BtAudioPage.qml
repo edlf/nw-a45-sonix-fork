@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -70,7 +69,7 @@ Page {
                 visible: vrow.chevron
                 source: Look.icon("chevron-right")
                 sourceSize: Qt.size(18, 18)
-                color: vrow.Material.foreground
+                color: Appearance.foreground
                 opacity: vrow.enabled ? 0.6 : 0.25
             }
         }
@@ -117,12 +116,12 @@ Page {
                     IconImage {
                         source: Look.icon(page.heroIcon(AirPods.model))
                         sourceSize: Qt.size(40, 30)
-                        color: airpodsRow.Material.foreground
+                        color: Appearance.foreground
                     }
                     IconImage {
                         source: Look.icon("chevron-right")
                         sourceSize: Qt.size(18, 18)
-                        color: airpodsRow.Material.foreground
+                        color: Appearance.foreground
                         opacity: 0.6
                     }
                 }

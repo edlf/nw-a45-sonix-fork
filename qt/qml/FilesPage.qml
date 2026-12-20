@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -113,7 +112,7 @@ Page {
                 // A folder in the accent: the one thing worth telling apart
                 // at a glance is what can be entered.
                 IconImage {
-                    color: Material.foreground
+                    color: Appearance.foreground
                     source: Look.icon(({ folder: "folder", music: "files-music", audiobook: "files-audiobook",
                                          playlist: "files-playlist", image: "files-image", text: "files-text",
                                          firmware: "files-update" })[row.kind] || "file")
@@ -127,7 +126,7 @@ Page {
                         text: row.name
                         font.pixelSize: 17
                         elide: Text.ElideMiddle
-                        color: row.isDir ? Material.accent : Material.foreground
+                        color: row.isDir ? Appearance.accent : Appearance.foreground
                     }
                     Label {
                         visible: text !== ""
@@ -141,7 +140,6 @@ Page {
                     onClicked: rowMenu.popup()
                     Menu {
                         id: rowMenu
-                        Material.elevation: 0
                         MenuItem { text: Look.t("rename"); onTriggered: page.rename(row.name) }
                         MenuItem { text: Look.t("files_move_to"); onTriggered: page.pick(row.file, true) }
                         MenuItem { text: Look.t("files_copy_to"); onTriggered: page.pick(row.file, false) }

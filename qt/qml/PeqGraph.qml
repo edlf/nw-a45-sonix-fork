@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -53,7 +52,7 @@ Rectangle {
                 else
                     ctx.lineTo(px, py)
             }
-            ctx.strokeStyle = Material.accent
+            ctx.strokeStyle = Appearance.accent
             ctx.lineWidth = 3
             ctx.stroke()
         }

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 
 // A small menu that opens beside the control that asked for it: a few
 // actions, or a choice between alternatives with the current one ticked.
@@ -17,7 +16,6 @@ Menu {
     signal picked(int index)
 
     property int chosen: -1
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#60000000" }
     modal: true
     parent: Overlay.overlay

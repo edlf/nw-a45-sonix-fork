@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import Sonix.Backend
 
 // Repair a card left dirty? Or, on a low battery, why it will not be.
@@ -12,7 +11,6 @@ Dialog {
     width: parent.width - 40
     modal: true
     // No shadow: Material draws it through a layer, an extra render pass.
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#b0000000" }
     closePolicy: Popup.NoAutoClose
     title: Look.t(question === 0 ? "sd_card_repair_ask" : "sd_card_repair_low_battery")

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 // A question before something that cannot be taken back: window.popup(
@@ -15,7 +14,6 @@ Dialog {
     anchors.centerIn: parent
     width: parent.width - 48
     modal: true
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#b0000000" }
 
     contentItem: Label {

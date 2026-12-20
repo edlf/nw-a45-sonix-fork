@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import Sonix.Backend
 
 // A picture to look at (imageview.c), fitted to the screen. Leaving the page

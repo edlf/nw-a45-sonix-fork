@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import Sonix.Backend
 import QtQuick.Layouts
@@ -119,7 +118,7 @@ Flickable {
                 radius: 10
                 color: Appearance.surface
                 border.width: carried ? 2 : 0
-                border.color: Material.accent
+                border.color: Appearance.accent
 
                 RowLayout {
                     anchors.fill: parent
@@ -129,13 +128,13 @@ Flickable {
                         visible: !!row.item.icon
                         source: row.item.icon ? Look.icon(row.item.icon) : ""
                         sourceSize: Qt.size(26, 26)
-                        color: row.Material.foreground
+                        color: Appearance.foreground
                     }
                     Label {
                         Layout.fillWidth: true
                         text: row.item.label || ""
                         font.pixelSize: 17
-                        color: flick.markFirst && row.index === 0 ? Material.accent : Material.foreground
+                        color: flick.markFirst && row.index === 0 ? Appearance.accent : Appearance.foreground
                         elide: Text.ElideRight
                     }
                     // The handle, and the only part of the row that can be
@@ -193,7 +192,7 @@ Flickable {
             width: body.width - 2 * Look.pad
             height: 4
             radius: 2
-            color: Material.accent
+            color: Appearance.accent
         }
     }
 

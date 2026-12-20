@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -17,7 +16,6 @@ Dialog {
     width: parent.width - 48
     modal: true
     closePolicy: Popup.NoAutoClose
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#b0000000" }
     standardButtons: failed ? Dialog.Ok : Dialog.NoButton
 

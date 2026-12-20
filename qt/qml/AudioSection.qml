@@ -1,6 +1,6 @@
 import QtQuick
+import Sonix.Backend
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 // A heading between groups of settings.
@@ -10,5 +10,5 @@ Label {
     Layout.leftMargin: Look.pad
     font.pixelSize: 14
     font.bold: true
-    color: Material.accent
+    color: Appearance.accent
 }

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 
 // The "are you sure?" every page asks with: a title, an optional message, and
 // Cancel beside the accent button (`okText`, "OK" when empty). With `notice`
@@ -21,7 +20,6 @@ Dialog {
     anchors.centerIn: parent
     width: parent.width - 40
     modal: true
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#b0000000" }
     closePolicy: notice ? Popup.CloseOnEscape | Popup.CloseOnPressOutside : Popup.CloseOnEscape
 

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -50,7 +49,7 @@ AudioPage {
         font.pixelSize: Look.menuFont
         implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
         icon.source: Look.icon("search")
-        Material.foreground: page.query !== "" ? "white" : Look.dim
+        palette.buttonText: page.query !== "" ? "white" : Look.dim
         text: page.query !== "" ? page.query : Look.t("peq_autoeq_headphones")
         background: Rectangle { color: parent.down ? "#34343e" : "#24242c"; radius: 12 }
         onClicked: page.ask()

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import Sonix.Backend
 
 // A question asked before something that cannot be undone: deleting, taking
@@ -18,7 +17,6 @@ Dialog {
     anchors.centerIn: parent
     width: parent.width - 40
     modal: true
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#b0000000" }
 
     Label {
@@ -38,7 +36,7 @@ Dialog {
         Button {
             text: Look.t(dlg.action)
             flat: true
-            Material.foreground: dlg.danger ? Look.warn : Material.accent
+            palette.accent: dlg.danger ? Look.warn : Appearance.accent
             onClicked: {
                 dlg.confirmed()
                 dlg.close()

@@ -1,6 +1,6 @@
 import QtQuick
+import Sonix.Backend
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 
@@ -23,7 +23,7 @@ ItemDelegate {
             visible: row.glyph !== ""
             source: row.glyph !== "" ? Look.icon(row.glyph) : ""
             sourceSize: Qt.size(Look.menuGlyph, Look.menuGlyph)
-            color: row.Material.foreground
+            color: Appearance.foreground
         }
         Label {
             Layout.fillWidth: true
@@ -35,7 +35,7 @@ ItemDelegate {
             visible: row.value !== ""
             Layout.maximumWidth: row.width * 0.55
             text: row.value
-            color: row.info ? Look.dim : Material.accent
+            color: row.info ? Look.dim : Appearance.accent
             font.pixelSize: Look.menuValue
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignRight

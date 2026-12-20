@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -83,7 +82,7 @@ Page {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 6
                 text: row.modelData.heading || ""
-                color: Material.accent
+                color: Appearance.accent
                 font.bold: true
                 font.pixelSize: 14
             }
@@ -94,7 +93,7 @@ Page {
                 anchors.rightMargin: 4
                 spacing: 20
                 IconImage {
-                    color: Material.foreground
+                    color: Appearance.foreground
                     source: row.modelData.tile ? Look.icon(page.tiles[row.modelData.tile].icon) : ""
                     sourceSize: Qt.size(26, 26)
                     opacity: row.modelData.inUse ? 1 : 0.5
@@ -103,14 +102,14 @@ Page {
                     Layout.fillWidth: true
                     text: row.modelData.tile ? Look.t(page.tiles[row.modelData.tile].key) : ""
                     font.pixelSize: 18
-                    color: row.modelData.inUse ? Material.foreground : Look.dim
+                    color: row.modelData.inUse ? Appearance.foreground : Look.dim
                 }
                 // The handle, and the only part of the row that can be taken.
                 Item {
                     Layout.preferredWidth: 56
                     Layout.fillHeight: true
                     IconImage {
-                        color: Material.foreground
+                        color: Appearance.foreground
                         anchors.centerIn: parent
                         source: Look.icon("grip-horizontal")
                         sourceSize: Qt.size(24, 24)
@@ -143,7 +142,7 @@ Page {
             parent: list.contentItem
             width: list.width
             height: 3
-            color: Material.accentColor
+            color: Appearance.accent
             y: {
                 var item = list.itemAtIndex(Math.min(page.dropRow, page.rows.length - 1))
                 return item ? (page.dropRow >= page.rows.length ? item.y + item.height - 2 : item.y - 1) : -10

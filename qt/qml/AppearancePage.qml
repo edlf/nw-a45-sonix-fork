@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -52,7 +51,7 @@ Page {
                             width: 48; height: 48; radius: 24
                             color: "transparent"
                             border.width: 3
-                            border.color: Material.foreground
+                            border.color: Appearance.foreground
                             visible: index === Appearance.accentIndex
                         }
                         Rectangle {

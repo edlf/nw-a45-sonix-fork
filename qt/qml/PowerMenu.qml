@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -12,7 +11,6 @@ Dialog {
     width: parent.width - 40
     modal: true
     // No shadow: Material draws it through a layer, an extra render pass.
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#b0000000" }
     title: Look.t("power")
     standardButtons: Dialog.Cancel
@@ -30,7 +28,7 @@ Dialog {
         Slider {
             id: off
             Layout.fillWidth: true
-            Material.accent: Look.warn
+            palette.accent: Look.warn
             onPressedChanged: {
                 if (pressed)
                     return
@@ -44,7 +42,7 @@ Dialog {
         Slider {
             id: restart
             Layout.fillWidth: true
-            Material.accent: Material.Blue
+            palette.accent: "#2196f3"
             onPressedChanged: {
                 if (pressed)
                     return

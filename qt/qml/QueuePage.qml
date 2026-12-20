@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -25,9 +24,9 @@ Page {
     property int chosenCount: 0
 
     // Looked up once for every row.
-    readonly property color foreground: Material.foreground
-    readonly property color accentColour: Material.accentColor
-    readonly property color accent: Material.accent
+    readonly property color foreground: Appearance.foreground
+    readonly property color accentColour: Appearance.accent
+    readonly property color accent: Appearance.accent
 
     QueueModel {
         id: queue
@@ -129,7 +128,7 @@ Page {
             ToolButton {
                 enabled: slot.usable
                 icon.source: Look.icon(slot.glyph)
-                icon.color: slot.lit ? Material.accentColor : Material.foreground
+                icon.color: slot.lit ? Appearance.accent : Appearance.foreground
                 onClicked: slot.clicked()
             }
         }
@@ -145,7 +144,7 @@ Page {
             Label {
                 visible: page.selecting
                 text: page.chosenCount
-                color: Material.accent
+                color: Appearance.accent
                 font.pixelSize: 18
             }
             Item { Layout.fillWidth: true }
@@ -192,7 +191,7 @@ Page {
             verticalAlignment: Text.AlignBottom
             bottomPadding: 6
             text: section
-            color: Material.accent
+            color: Appearance.accent
             font.pixelSize: 15
             font.bold: true
         }
@@ -309,7 +308,7 @@ Page {
             parent: list.contentItem
             width: list.width
             height: 3
-            color: Material.accentColor
+            color: Appearance.accent
             y: {
                 var b = carry.before
                 var item = list.itemAtIndex(Math.min(b, list.count - 1))

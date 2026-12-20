@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -137,7 +136,6 @@ Page {
         width: parent.width - 2 * Look.pad
         height: Math.min(implicitHeight, parent.height - 40)
         modal: true
-        Material.elevation: 0
         Overlay.modal: Rectangle { color: "#b0000000" }
         title: Look.t("remap_double_click")
 

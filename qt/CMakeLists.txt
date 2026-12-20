@@ -62,6 +62,30 @@ foreach(f ${QML_FILES})
     set_source_files_properties(${f} PROPERTIES QT_RESOURCE_ALIAS ${name})
 endforeach()
 
+# The controls' style (style/): Qt Quick Controls drawn flat, from plain
+# rectangles and text over Qt's templates, in place of Material's ripples,
+# shadows and layered backgrounds, which cost 2-11 ms a control to make on
+# this processor. What it does not draw comes from Qt's Basic style. Chosen
+# in main.cpp (QT_QUICK_CONTROLS_STYLE); its colours are the window's
+# palette, which Main.qml fills from Appearance.
+file(GLOB STYLE_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS style/*.qml)
+foreach(f ${STYLE_FILES})
+    get_filename_component(name ${f} NAME)
+    set_source_files_properties(${f} PROPERTIES QT_RESOURCE_ALIAS ${name})
+endforeach()
+# The pieces the controls share, not controls of their own.
+set_source_files_properties(style/RowBackground.qml style/SwitchIndicator.qml style/CheckIndicator.qml
+    PROPERTIES QT_QML_INTERNAL_TYPE TRUE)
+qt_add_library(sonixstyle STATIC)
+qt_add_qml_module(sonixstyle
+    URI SonixStyle
+    VERSION 1.0
+    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/SonixStyle
+    QML_FILES ${STYLE_FILES}
+    IMPORTS QtQuick.Controls.Basic
+)
+target_link_libraries(sonixstyle PRIVATE Qt6::Core Qt6::Qml Qt6::Quick)
+
 qt_add_qml_module(sonix-qt
     URI Sonix
     VERSION 1.0
@@ -82,7 +106,7 @@ qt_add_resources(sonix-qt icons
     FILES ${ICON_FILES}
 )
 
-target_link_libraries(sonix-qt PRIVATE sonixbackend
+target_link_libraries(sonix-qt PRIVATE sonixstyleplugin sonixbackend
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Svg Qt6::GuiPrivate)
 # On a PC the resource tree is found relative to the working directory, as
 # usr/resource/sonix (src/system/core/respath.h).

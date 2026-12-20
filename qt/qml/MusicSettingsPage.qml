@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -19,7 +18,7 @@ Page {
         Layout.leftMargin: Look.pad
         font.pixelSize: 14
         font.bold: true
-        color: Material.accent
+        color: Appearance.accent
     }
 
     component Link: ItemDelegate {
@@ -29,7 +28,7 @@ Page {
         implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
         contentItem: RowLayout {
             Label { Layout.fillWidth: true; text: parent.parent.text; font: parent.parent.font }
-            IconImage { color: Material.foreground; source: Look.icon("chevron-right"); sourceSize: Qt.size(20, 20); opacity: 0.5 }
+            IconImage { color: Appearance.foreground; source: Look.icon("chevron-right"); sourceSize: Qt.size(20, 20); opacity: 0.5 }
         }
         onClicked: window.open(page, {})
     }

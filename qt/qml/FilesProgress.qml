@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -14,7 +13,6 @@ Dialog {
     anchors.centerIn: parent
     width: parent.width - 60
     modal: true
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#b0000000" }
     closePolicy: Popup.NoAutoClose
     title: Look.t(move ? "moving" : "copying")

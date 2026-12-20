@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -16,7 +15,6 @@ Dialog {
     width: parent.width - 24
     height: parent.height - 60
     modal: true
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#b0000000" }
     // A worker holding the card: leaving mid-write helps nobody.
     closePolicy: Playlists.busy ? Popup.NoAutoClose : Popup.CloseOnEscape | Popup.CloseOnPressOutside

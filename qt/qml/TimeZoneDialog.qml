@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -17,7 +16,6 @@ Popup {
     height: parent ? parent.height : 800
     modal: true
     padding: 0
-    Material.elevation: 0
     background: Rectangle { color: Appearance.background }
 
     onOpened: if (ClockSettings.zoneIndex >= 0) list.positionViewAtIndex(ClockSettings.zoneIndex, ListView.Center)

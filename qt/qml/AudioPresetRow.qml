@@ -1,6 +1,6 @@
 import QtQuick
+import Sonix.Backend
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 
@@ -17,7 +17,7 @@ ItemDelegate {
 
     contentItem: RowLayout {
         spacing: 14
-        IconImage { source: Look.icon("equalizer"); sourceSize: Qt.size(22, 22); color: row.Material.foreground }
+        IconImage { source: Look.icon("equalizer"); sourceSize: Qt.size(22, 22); color: Appearance.foreground }
         Label {
             Layout.fillWidth: true
             text: row.name
@@ -31,7 +31,6 @@ ItemDelegate {
             onClicked: menu.popup()
             Menu {
                 id: menu
-                Material.elevation: 0
                 MenuItem { text: Look.t("delete"); onTriggered: row.deleteAsked() }
             }
         }

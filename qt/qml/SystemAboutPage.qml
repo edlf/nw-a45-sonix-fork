@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -61,7 +60,7 @@ Page {
                         visible: modelData.present
                         from: 0; to: 100
                         value: modelData.percent
-                        Material.accent: modelData.low ? Look.warn : page.Material.accent
+                        palette.accent: modelData.low ? Look.warn : Appearance.accent
                     }
                 }
             }

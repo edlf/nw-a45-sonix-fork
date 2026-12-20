@@ -20,6 +20,7 @@
 #include <QImage>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQmlExtensionPlugin>
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QStandardPaths>
@@ -205,6 +206,9 @@ static void quit_on_term(QCoreApplication *app)
 }
 #endif
 
+// The controls' style (style/), linked in statically.
+Q_IMPORT_QML_PLUGIN(SonixStylePlugin)
+
 int main(int argc, char **argv)
 {
 	install_signal_guards();
@@ -236,7 +240,7 @@ int main(int argc, char **argv)
 	// The controls' style. Not through QQuickStyle: linking Qt Quick
 	// Controls' library embeds its module description, and the engine then
 	// looks for the module's plugin in the resources instead of on disk.
-	qputenv("QT_QUICK_CONTROLS_STYLE", "Material");
+	qputenv("QT_QUICK_CONTROLS_STYLE", "SonixStyle");
 	QGuiApplication app(argc, argv);
 
 	App *ui = App::instance();

@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -77,7 +76,7 @@ Page {
                 anchors.centerIn: parent
                 source: Look.icon(part.art)
                 sourceSize.height: 72
-                color: part.Material.foreground
+                color: Appearance.foreground
                 opacity: part.reporting ? 1 : 0.3
             }
         }
@@ -122,7 +121,7 @@ Page {
             font.pixelSize: 16
             // On the charger the number goes to the accent: the ring says how
             // full, this says which way it is going.
-            color: !part.reporting ? Look.dim : part.level.charging ? part.Material.accent : part.Material.foreground
+            color: !part.reporting ? Look.dim : part.level.charging ? Appearance.accent : Appearance.foreground
         }
     }
 

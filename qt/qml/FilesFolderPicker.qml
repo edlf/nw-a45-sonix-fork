@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -17,7 +16,6 @@ Dialog {
     width: parent.width - 24
     height: parent.height - 60
     modal: true
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#b0000000" }
     title: folders.atRoot ? Look.t("file_explorer") : folders.path.substring(folders.path.lastIndexOf("/") + 1)
 

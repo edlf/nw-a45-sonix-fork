@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -70,7 +69,7 @@ Page {
             Layout.alignment: Qt.AlignHCenter
             source: Look.icon("bluetooth-receiver")
             sourceSize: Qt.size(160, 160)
-            color: page.Material.foreground
+            color: Appearance.foreground
         }
         // The codec and the rate: the sender chose both, and this is the only
         // place the choice is visible.
@@ -130,7 +129,6 @@ Page {
     Menu {
         id: codecMenu
         property var codecs: []
-        Material.elevation: 0
         Repeater {
             model: codecMenu.codecs
             delegate: MenuItem {
@@ -149,7 +147,6 @@ Page {
         anchors.centerIn: parent
         width: parent.width - 48
         modal: true
-        Material.elevation: 0
         Overlay.modal: Rectangle { color: "#b0000000" }
         title: Look.t("btreceiver_leave_confirm")
         Label {

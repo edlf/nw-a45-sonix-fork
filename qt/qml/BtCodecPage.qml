@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -47,7 +46,7 @@ Page {
                 Label {
                     visible: row.modelData.inUse
                     text: Look.t("in_use")
-                    color: row.Material.accent
+                    color: Appearance.accent
                     font.pixelSize: Look.menuSub
                 }
             }

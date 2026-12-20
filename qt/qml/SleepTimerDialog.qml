@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -14,7 +13,6 @@ Dialog {
     anchors.centerIn: parent
     width: parent.width - 40
     modal: true
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#b0000000" }
     title: Look.t("sleep_timer")
     standardButtons: Dialog.Close

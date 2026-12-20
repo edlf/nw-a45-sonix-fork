@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import Sonix.Backend
 
 // A notice to acknowledge: window.popup("BtNotice.qml", { text: ... }).
@@ -12,7 +11,6 @@ Dialog {
     anchors.centerIn: parent
     width: parent.width - 48
     modal: true
-    Material.elevation: 0
     Overlay.modal: Rectangle { color: "#b0000000" }
     standardButtons: Dialog.Ok
 

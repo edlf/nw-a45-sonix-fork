@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -124,7 +123,7 @@ Page {
         return Qt.rgba(r / 255, g / 255, b / 255, 1)
     }
 
-    readonly property color baseTone: CoverArt.hasTone ? CoverArt.tone : Material.accent
+    readonly property color baseTone: CoverArt.hasTone ? CoverArt.tone : Appearance.accent
     // What the pills and the disc are filled with, and the mark the shape of
     // the track is drawn in.
     readonly property color altSurface: shaped(baseTone, 34, 58)
@@ -132,13 +131,13 @@ Page {
     readonly property color altInk: luma(altSurface) > 140 ? "#1a1a1a" : "white"
     // The accent of the moment: the sleeve's colour in Waveform, and in the
     // other two as well when the setting asks for it and there is a sleeve.
-    readonly property color accent: (wave || (Player.coverAccent && CoverArt.hasTone)) ? altMark : Material.accent
+    readonly property color accent: (wave || (Player.coverAccent && CoverArt.hasTone)) ? altMark : Appearance.accent
     // The words and the controls are light only in Studio over the blurred
     // picture; elsewhere they are on the page's own colour.
     readonly property bool lightChrome: studio && hasArt
-    readonly property color ink: lightChrome ? "white" : Material.foreground
+    readonly property color ink: lightChrome ? "white" : Appearance.foreground
     readonly property color inkDim: lightChrome ? Qt.rgba(200 / 255, 200 / 255, 200 / 255, 1) : Look.dim
-    readonly property color pageColour: Material.background
+    readonly property color pageColour: Appearance.background
     // What the words fade into at the column's ends: the darkened sleeve,
     // or whatever surface is behind them without one.
     readonly property color fadeColour: hasArt ? "#cc000000" : studio ? pageColour : "#26262e"
@@ -626,7 +625,7 @@ Page {
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignHCenter
                     font.pixelSize: 24
-                    color: isLit ? page.accent : (page.hasArt ? "white" : Material.foreground)
+                    color: isLit ? page.accent : (page.hasArt ? "white" : Appearance.foreground)
                     opacity: !Lyrics.synced || isLit ? 1 : 0.4
 
                     // A tap on a timed line plays from where it is sung. A
@@ -708,7 +707,7 @@ Page {
                     width: parent.width
                     centred: true
                     text: Player.title
-                    color: page.hasArt ? "white" : Material.foreground
+                    color: page.hasArt ? "white" : Appearance.foreground
                     font.pixelSize: 24
                     active: page.active
                 }

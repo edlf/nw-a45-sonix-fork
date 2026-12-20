@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -439,12 +438,12 @@ Rectangle {
                     width: panel.keyW
                     height: panel.rowH - 10
                     radius: 6
-                    color: index === panel.variantSel ? Material.accent : "transparent"
+                    color: index === panel.variantSel ? Appearance.accent : "transparent"
                     Label {
                         anchors.centerIn: parent
                         text: modelData
                         font.pixelSize: 22
-                        color: index === panel.variantSel ? "white" : Material.foreground
+                        color: index === panel.variantSel ? "white" : Appearance.foreground
                     }
                 }
             }

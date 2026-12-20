@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Controls.impl
 import QtQuick.Layouts
 import Sonix.Backend
@@ -37,7 +36,7 @@ Page {
                 IconImage {
                     source: Look.icon("sun")
                     sourceSize: Qt.size(22, 22)
-                    color: Material.foreground
+                    color: Appearance.foreground
                 }
                 Slider {
                     id: brightness

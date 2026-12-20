@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
@@ -46,7 +45,7 @@ Page {
                         text: row.heading ? Look.t(row.heading) : ""
                         font.pixelSize: 14
                         font.bold: true
-                        color: Material.accent
+                        color: Appearance.accent
                     }
                     RowLayout {
                         visible: !row.heading
