@@ -17,6 +17,8 @@ class DevOptions : public QObject {
 	Q_PROPERTY(bool databaseLog READ databaseLog WRITE setDatabaseLog NOTIFY changed)
 	Q_PROPERTY(bool bluetoothLog READ bluetoothLog WRITE setBluetoothLog NOTIFY changed)
 	Q_PROPERTY(QString bluetoothLogPath READ bluetoothLogPath NOTIFY changed)
+	// One line per start, stop, reboot and power off, kept on the device.
+	Q_PROPERTY(bool shutdownLog READ shutdownLog WRITE setShutdownLog NOTIFY changed)
 	// The page is up: ADB's state is followed.
 	Q_PROPERTY(bool active READ active WRITE setActive NOTIFY changed)
 
@@ -33,6 +35,8 @@ public:
 	bool bluetoothLog() const;
 	void setBluetoothLog(bool on);
 	QString bluetoothLogPath() const;
+	bool shutdownLog() const;
+	void setShutdownLog(bool on);
 	bool active() const { return m_poll.isActive(); }
 	void setActive(bool on);
 

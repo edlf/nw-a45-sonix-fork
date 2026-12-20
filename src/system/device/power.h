@@ -113,6 +113,10 @@ void power_shutdown(const char *why);
 // beside the settings file, synced at once. `why` may be NULL.
 void power_note(const char *what, const char *why);
 
+// Whether power_note() writes anything (system/shutdown_log, on by default).
+bool power_shutdown_log(void);
+void power_set_shutdown_log(bool on);
+
 // Powers the device off after `minutes` with no input and nothing playing.
 void power_set_auto_off(bool enabled, uint32_t minutes);
 

@@ -827,7 +827,16 @@ static void rtc_alarm_arm(void) {
 // or a new one, means the player died or the power went without either.
 #define SHUTDOWN_LOG_MAX (32 * 1024)
 
+// A development aid, on until the power code has settled: Developer options
+// turns it off.
+bool power_shutdown_log(void) { return config_get_bool("system", "shutdown_log", true); }
+
+void power_set_shutdown_log(bool on) { config_set_bool("system", "shutdown_log", on); }
+
 void power_note(const char *what, const char *why) {
+	if (!power_shutdown_log()) {
+		return;
+	}
 	const char *cfg = config_path();
 	const char *slash = cfg ? strrchr(cfg, '/') : NULL;
 	if (!slash) {

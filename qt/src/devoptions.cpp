@@ -8,6 +8,7 @@ extern "C" {
 #include "src/system/bluetooth/btlog.h"
 #include "src/system/core/logging.h"
 #include "src/system/device/adb.h"
+#include "src/system/device/power.h"
 #include "src/system/library/library.h"
 }
 
@@ -91,6 +92,14 @@ void DevOptions::setBluetoothLog(bool on)
 }
 
 QString DevOptions::bluetoothLogPath() const { return btlog_enabled() ? QString::fromUtf8(btlog_path()) : QString(); }
+
+bool DevOptions::shutdownLog() const { return power_shutdown_log(); }
+
+void DevOptions::setShutdownLog(bool on)
+{
+	power_set_shutdown_log(on);
+	emit changed();
+}
 
 void DevOptions::setActive(bool on)
 {

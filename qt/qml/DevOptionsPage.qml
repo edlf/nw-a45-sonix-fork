@@ -4,8 +4,8 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Sonix.Backend
 
-// Developer options: ADB, the logs on the card, the database trace, and the
-// pages for the processes and the hardware's readings.
+// Developer options: ADB, the logs on the card, the database trace, the
+// shutdown log, and the pages for the processes and the hardware's readings.
 Page {
     title: Look.t("developer_options")
     background: null
@@ -52,6 +52,12 @@ Page {
                 onToggled: DevOptions.bluetoothLog = checked
             }
             SettingsNote { text: Look.t("devoptions_bluetooth_log_note") }
+            SettingsToggle {
+                text: Look.t("devoptions_shutdown_log")
+                checked: DevOptions.shutdownLog
+                onToggled: DevOptions.shutdownLog = checked
+            }
+            SettingsNote { text: Look.t("devoptions_shutdown_log_note") }
 
             SettingsLink {
                 text: Look.t("processes")
