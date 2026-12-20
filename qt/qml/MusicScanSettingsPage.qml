@@ -56,12 +56,6 @@ Page {
             Note { text: Look.t("musicsettings_scan_music_library_note") }
             Action { text: Look.t("musicsettings_check_now"); onClicked: nav.checkNow() }
             Note { text: Look.t("libraryscan_check_note") }
-            Toggle {
-                text: Look.t("musicsettings_pull_to_check")
-                checked: Library.pullToCheck
-                onToggled: Library.pullToCheck = checked
-            }
-            Note { text: Look.t("musicsettings_pull_to_check_note") }
 
             Toggle {
                 text: Look.t("musicsettings_do_not_ignore_articles")

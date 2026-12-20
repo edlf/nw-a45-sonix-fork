@@ -41,7 +41,6 @@ class Library : public QObject {
 	// An artist opened as a track list opens as their records instead.
 	Q_PROPERTY(bool artistRecords READ artistRecords WRITE setArtistRecords NOTIFY viewChanged)
 	Q_PROPERTY(bool favReversed READ favReversed WRITE setFavReversed NOTIFY viewChanged)
-	Q_PROPERTY(bool pullToCheck READ pullToCheck WRITE setPullToCheck NOTIFY viewChanged)
 	Q_PROPERTY(bool coverFlow READ coverFlow WRITE setCoverFlow NOTIFY viewChanged)
 
 	// The scan options (library.h).
@@ -97,8 +96,6 @@ public:
 	void setArtistRecords(bool on);
 	bool favReversed() const { return m_favReversed; }
 	void setFavReversed(bool on);
-	bool pullToCheck() const;
-	void setPullToCheck(bool on);
 	bool coverFlow() const;
 	void setCoverFlow(bool on);
 

@@ -258,15 +258,6 @@ void Library::setFavReversed(bool on)
 	setLibraryInt("fav_reversed", on);
 }
 
-bool Library::pullToCheck() const { return config_get_bool("music", "pull_to_check", true); }
-
-void Library::setPullToCheck(bool on)
-{
-	config_set_bool("music", "pull_to_check", on);
-	config_save();
-	emit viewChanged();
-}
-
 bool Library::coverFlow() const { return config_get_int("library", "coverflow", 0) != 0; }
 
 void Library::setCoverFlow(bool on) { setLibraryInt("coverflow", on); }

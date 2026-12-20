@@ -77,6 +77,7 @@ Page {
         anchors.fill: parent
         visible: Library.cardAvailable && !page.empty
         model: MusicTiles.inUse
+        boundsBehavior: Flickable.StopAtBounds
         ScrollIndicator.vertical: ScrollIndicator {}
 
         delegate: ItemDelegate {
@@ -93,9 +94,6 @@ Page {
             onClicked: page.openTile(modelData)
         }
     }
-
-    // The pull down from the top that looks for new music.
-    LibraryPull { list: list; allowed: list.visible }
 
     // "More below": a chevron that drops off the bottom edge as the page
     // opens with tiles under the fold.

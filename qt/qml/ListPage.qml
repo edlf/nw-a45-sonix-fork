@@ -539,6 +539,7 @@ Page {
         anchors.fill: parent
         anchors.rightMargin: letterBar.visible ? letterBar.width : 0
         model: libModel
+        boundsBehavior: Flickable.StopAtBounds
         clip: true
         reuseItems: true
         cacheBuffer: Look.rowHeight * 4
@@ -833,10 +834,6 @@ Page {
             color: Look.dim
         }
     }
-
-    // The pull down from the top that looks for new music; not while rows
-    // are being chosen or moved.
-    LibraryPull { list: list; allowed: !page.selecting && !page.reordering }
 
     // The list follows the finger when a carried row nears either end.
     Timer {
