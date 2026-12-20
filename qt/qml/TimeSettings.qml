@@ -81,11 +81,56 @@ Item {
         }
     }
 
-    component Wheel: Tumbler {
+    // The wheels: three values in sight, the middle one chosen. A PathView
+    // of plain Text rather than a Tumbler, which costs ~25 ms a wheel to make
+    // on the device; FlatWheel does not go round (AM/PM).
+    component WheelText: Text {
+        required property var modelData
+        required property bool isCurrent
+        width: parent ? parent.width : 0
+        height: 50
+        text: modelData
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        font.pixelSize: 22
+        color: Appearance.foreground
+        opacity: isCurrent ? 1 : 0.4
+    }
+    component Wheel: PathView {
+        id: wheel
         Layout.fillWidth: true
         Layout.preferredHeight: 150
-        visibleItemCount: 3
-        font.pixelSize: 22
+        implicitWidth: 60
+        clip: true
+        pathItemCount: 4
+        preferredHighlightBegin: 0.5
+        preferredHighlightEnd: 0.5
+        highlightRangeMode: PathView.StrictlyEnforceRange
+        snapMode: PathView.SnapToItem
+        path: Path {
+            startX: wheel.width / 2; startY: -25
+            PathLine { x: wheel.width / 2; y: 175 }
+        }
+        delegate: WheelText {
+            required property int index
+            isCurrent: index === wheel.currentIndex
+        }
+    }
+    component FlatWheel: ListView {
+        id: flat
+        Layout.fillWidth: true
+        Layout.preferredHeight: 150
+        implicitWidth: 60
+        clip: true
+        preferredHighlightBegin: 50
+        preferredHighlightEnd: 100
+        highlightRangeMode: ListView.StrictlyEnforceRange
+        snapMode: ListView.SnapToItem
+        boundsBehavior: Flickable.StopAtBounds
+        delegate: WheelText {
+            required property int index
+            isCurrent: index === flat.currentIndex
+        }
     }
 
     component Card: Rectangle {
@@ -171,11 +216,10 @@ Item {
                     }
                     Label { text: ":"; font.pixelSize: 24 }
                     Wheel { id: minute; model: root.range(0, 59, true) }
-                    Wheel {
+                    FlatWheel {
                         id: meridiem
                         visible: !ClockSettings.use24h
                         model: root.ampm
-                        wrap: false
                     }
                 }
             }
