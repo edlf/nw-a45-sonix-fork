@@ -32,7 +32,7 @@ T.RoundButton {
     background: Rectangle {
         implicitWidth: 48
         implicitHeight: 48
-        radius: control.radius
+        radius: 3
         visible: !control.flat || control.down
         color: control.highlighted ? (control.down ? Qt.darker(control.palette.accent, 1.2) : control.palette.accent)
              : control.down ? control.palette.mid : control.palette.button

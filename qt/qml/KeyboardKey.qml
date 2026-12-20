@@ -22,7 +22,7 @@ Rectangle {
     signal releasedAt(real x, real y)
     signal canceled()
 
-    radius: 6
+    radius: 3
     color: lit ? Appearance.accent : area.pressed ? Appearance.surfacePressed : Appearance.surface
 
     // Plain Text and a glyph made only for a key that has one: a keyboard is

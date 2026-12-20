@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import QtQuick.Controls.impl
 
-// − value +: two round keys either side of the number.
+// − value +: two square keys either side of the number.
 T.SpinBox {
     id: control
 
@@ -42,7 +42,7 @@ T.SpinBox {
         property bool plus: false
         implicitWidth: 44
         implicitHeight: 44
-        radius: 22
+        radius: 3
         color: pressed ? control.palette.mid : control.palette.button
         Rectangle { anchors.centerIn: parent; width: 14; height: 2; color: control.palette.buttonText }
         Rectangle { anchors.centerIn: parent; width: 2; height: 14; visible: parent.plus; color: control.palette.buttonText }

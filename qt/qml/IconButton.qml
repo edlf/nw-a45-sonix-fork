@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.impl
 import Sonix.Backend
 
-// A round icon button of plain items: what a ToolButton looks like, at a
+// An icon button of plain items: what a ToolButton looks like, at a
 // fraction of its making (see SettingsLink.qml). Faded when disabled.
 Item {
     id: button
@@ -19,7 +19,7 @@ Item {
         anchors.centerIn: parent
         width: 40
         height: 40
-        radius: 20
+        radius: 3
         visible: tap.pressed
         color: Appearance.surfacePressed
     }

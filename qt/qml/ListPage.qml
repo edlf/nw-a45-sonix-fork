@@ -861,7 +861,7 @@ Page {
                 id: bin
                 icon.source: Look.icon("trash")
                 icon.color: "white"
-                background: Rectangle { radius: 36; color: bin.down ? "#a8322b" : Look.warn }
+                background: Rectangle { radius: 3; color: bin.down ? "#a8322b" : Look.warn }
                 onClicked: page.deleteChosen()
             }
         }

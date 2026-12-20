@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import QtQuick.Controls.impl
 
-// A glyph on nothing; a round tint while pressed. (No words: no page
+// A glyph on nothing; a square tint while pressed. (No words: no page
 // gives one text.)
 T.ToolButton {
     id: control
@@ -34,7 +34,7 @@ T.ToolButton {
     background: Rectangle {
         implicitWidth: 48
         implicitHeight: 48
-        radius: Math.min(width, height) / 2
+        radius: 3
         visible: control.down
         color: control.palette.mid
     }

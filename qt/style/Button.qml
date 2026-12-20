@@ -35,7 +35,7 @@ T.Button {
     background: Rectangle {
         implicitWidth: 64
         implicitHeight: 44
-        radius: 6
+        radius: 3
         visible: !control.flat || control.down || control.checked
         color: control.highlighted ? (control.down ? Qt.darker(control.palette.accent, 1.2) : control.palette.accent)
              : control.down || control.checked ? control.palette.mid : control.palette.button
