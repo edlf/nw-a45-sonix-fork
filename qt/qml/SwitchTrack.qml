@@ -8,12 +8,12 @@ Rectangle {
     property bool checked: false
     implicitWidth: 42
     implicitHeight: 24
-    radius: 12
+    radius: 3
     color: checked ? Appearance.accent : Appearance.surface
     border.width: checked ? 0 : 1
     border.color: Look.dim
     Rectangle {
-        width: 16; height: 16; radius: 8
+        width: 16; height: 16; radius: 2
         y: 4
         x: track.checked ? track.width - width - 4 : 4
         color: track.checked ? "white" : Look.dim
