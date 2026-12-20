@@ -268,6 +268,19 @@ Page {
 
     StackView.onDeactivating: reordering = false
 
+    // Put up again when kept (Main.qml keptLists): as a new one opens, out
+    // of choosing or reordering, on what is playing ("Go to the current
+    // track") or at the top.
+    function opened() {
+        stopSelection()
+        reordering = false
+        var r = Library.goToCurrent ? libModel.currentRow() : -1
+        if (r >= 0)
+            list.positionViewAtIndex(r, ListView.Center)
+        else
+            list.positionViewAtBeginning()
+    }
+
     // --- The bar over the list ----------------------------------------------------
 
     // A button of the bar, made only while it is on show: eleven of them

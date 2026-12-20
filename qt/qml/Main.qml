@@ -163,7 +163,36 @@ ApplicationWindow {
     function open(url, props) {
         if (url === "MusicPage.qml" && pushKept(keptMusic))
             return
+        if (url === "ListPage.qml" && openKeptList(props || {}))
+            return
         stack.push(Qt.resolvedUrl(url), props || {})
+    }
+
+    // The library's own lists, as the Music page's tiles open them (all
+    // tracks, albums, artists, album artists, genres, years, favourites):
+    // made the first time and kept, then put up again (opened() puts it
+    // where a new one would open) -- making one is ~200 ms, most of it its
+    // first screen of rows. A list
+    // narrowed to an album, an artist or the like is made each time.
+    property var keptLists: ({})
+    function openKeptList(props) {
+        if ((props.filter || 0) !== 0 || (props.value || "") !== "" || [0, 1, 2, 3, 4, 5, 7].indexOf(props.kind) < 0)
+            return false
+        var page = keptLists[props.kind]
+        if (page) {
+            if (props.title)
+                page.title = props.title
+            return pushKept(page)
+        }
+        var c = Qt.createComponent(Qt.resolvedUrl("ListPage.qml"))
+        if (c.status !== Component.Ready)
+            return false
+        page = c.createObject(keptPages, Object.assign({ width: keptPages.width, height: keptPages.height }, props))
+        if (!page)
+            return false
+        keptLists[props.kind] = page
+        stack.push(page)
+        return true
     }
 
     // A pop-up of its own file (a Popup, Dialog, Menu or Drawer): made with
