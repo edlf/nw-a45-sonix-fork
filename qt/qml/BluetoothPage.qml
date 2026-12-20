@@ -78,10 +78,14 @@ Page {
         return out
     }
 
+    // Made the first time it is wanted: most visits never open it.
+    property Menu deviceMenu: null
     function openMenu(item, d) {
         menuMac = d.mac
         menuName = d.name
         menuConnected = d.connected === true
+        if (!deviceMenu)
+            deviceMenu = menuMaker.createObject(page)
         var p = item.mapToItem(page, item.width, item.height / 2)
         deviceMenu.popup(page, Math.max(0, p.x - deviceMenu.width), p.y)
     }
@@ -107,7 +111,7 @@ Page {
 
     Component {
         id: headingRow
-        Label {
+        Text {
             property var d: parent ? parent.modelData : ({})
             topPadding: 14
             bottomPadding: 4
@@ -121,19 +125,24 @@ Page {
 
     Component {
         id: placeholderRow
-        RowLayout {
+        Row {
             property var d: parent ? parent.modelData : ({})
+            leftPadding: d.spin === true ? Look.pad - 10 : Look.pad
             spacing: 10
-            Item { implicitWidth: Look.pad - 10; implicitHeight: 1 }
-            BusyIndicator {
-                visible: d.spin === true
-                running: visible && App.rendering
-                implicitWidth: 32
-                implicitHeight: 32
+            Loader {
+                active: d.spin === true
+                visible: active
+                anchors.verticalCenter: parent.verticalCenter
+                sourceComponent: BusyIndicator {
+                    running: App.rendering
+                    implicitWidth: 32
+                    implicitHeight: 32
+                }
             }
-            Label {
-                Layout.topMargin: 6
-                Layout.bottomMargin: 6
+            Text {
+                topPadding: 6
+                bottomPadding: 6
+                anchors.verticalCenter: parent.verticalCenter
                 text: Look.t(d.text || "")
                 color: Look.dim
                 font.pixelSize: 16
@@ -141,53 +150,88 @@ Page {
         }
     }
 
+    // A device: plain items, not an ItemDelegate (see SettingsLink.qml) --
+    // the list is made again whenever a scan finds one more.
     Component {
         id: deviceRow
-        ItemDelegate {
+        Item {
             id: row
             property var d: parent ? parent.modelData : ({})
             readonly property bool isPaired: d.kind === "paired"
             height: Look.menuRow + 16
-            leftPadding: Look.pad
-            rightPadding: isPaired ? 4 : Look.pad
-            contentItem: RowLayout {
-                spacing: 14
-                IconImage {
-                    source: Look.icon("bluetooth-status")
-                    sourceSize: Qt.size(26, 26)
-                    color: row.d.connected ? Appearance.accent : Appearance.foreground
-                    opacity: row.isPaired ? 1 : 0.6
+
+            Rectangle {
+                anchors.fill: parent
+                visible: tap.pressed
+                color: Appearance.surfacePressed
+            }
+            Rectangle {
+                x: Look.pad
+                width: parent.width - 2 * Look.pad
+                height: 1
+                anchors.bottom: parent.bottom
+                color: Qt.alpha(Appearance.foreground, 0.08)
+            }
+            MouseArea {
+                id: tap
+                anchors.fill: parent
+                onClicked: {
+                    if (!row.isPaired)
+                        page.pair(row.d)
+                    else if (row.d.connected)
+                        page.openMenu(row, row.d) // connecting again would do nothing
+                    else
+                        Bluetooth.connectDevice(row.d.mac)
                 }
-                // The name, without the address: what matters is the name and
-                // whether it is connected.
-                Label {
-                    Layout.fillWidth: true
-                    text: row.d.name || ""
-                    font.pixelSize: 18
-                    elide: Text.ElideRight
-                }
-                Label {
-                    visible: row.d.connected === true
+                onPressAndHold: if (row.isPaired) page.openMenu(row, row.d)
+            }
+
+            IconImage {
+                id: glyph
+                x: Look.pad
+                anchors.verticalCenter: parent.verticalCenter
+                source: Look.icon("bluetooth-status")
+                sourceSize: Qt.size(26, 26)
+                color: row.d.connected ? Appearance.accent : Appearance.foreground
+                opacity: row.isPaired ? 1 : 0.6
+            }
+            // The name, without the address: what matters is the name and
+            // whether it is connected.
+            Text {
+                anchors.left: glyph.right
+                anchors.leftMargin: 14
+                anchors.right: connected.left
+                anchors.rightMargin: connected.active ? 14 : 0
+                anchors.verticalCenter: parent.verticalCenter
+                text: row.d.name || ""
+                font.pixelSize: 18
+                color: Appearance.foreground
+                elide: Text.ElideRight
+            }
+            Loader {
+                id: connected
+                active: row.d.connected === true
+                anchors.right: dots.left
+                anchors.verticalCenter: parent.verticalCenter
+                sourceComponent: Text {
                     text: Look.t("connected")
                     font.pixelSize: 14
                     color: Appearance.accent
                 }
-                ToolButton {
-                    visible: row.isPaired
-                    icon.source: Look.icon("ellipsis-vertical")
+            }
+            Loader {
+                id: dots
+                active: row.isPaired
+                width: active ? 48 : 0
+                anchors.right: parent.right
+                anchors.rightMargin: active ? 4 : Look.pad
+                anchors.verticalCenter: parent.verticalCenter
+                sourceComponent: IconButton {
+                    glyph: "ellipsis-vertical"
                     opacity: 0.7
                     onClicked: page.openMenu(row, row.d)
                 }
             }
-            onClicked: {
-                if (!isPaired)
-                    page.pair(d)
-                else if (d.connected)
-                    page.openMenu(row, d) // connecting again would do nothing
-                else
-                    Bluetooth.connectDevice(d.mac)
-            }
-            onPressAndHold: if (isPaired) page.openMenu(row, d)
         }
     }
 
@@ -205,11 +249,9 @@ Page {
                 Layout.fillWidth: true
                 Layout.rightMargin: 4
                 spacing: 0
-                SwitchDelegate {
-                    Layout.fillWidth: true
+                SettingsToggle {
                     text: Look.t("bluetooth")
-                    font.pixelSize: Look.menuFont
-                    implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
+                    hairline: false
                     checked: Bluetooth.enabled
                     onToggled: {
                         Bluetooth.enabled = checked
@@ -218,23 +260,23 @@ Page {
                 }
                 // Dead while the stack is still loading: a scan started then
                 // finds nothing. Faded while a sweep runs; a tap then stops it.
-                ToolButton {
-                    icon.source: Look.icon("bluetooth-search")
+                IconButton {
+                    glyph: "bluetooth-search"
                     enabled: Bluetooth.ready
-                    opacity: Bluetooth.scanning ? 0.5 : 1
+                    opacity: !enabled ? 0.4 : Bluetooth.scanning ? 0.5 : 1
                     onClicked: Bluetooth.toggleScan()
                 }
-                ToolButton {
-                    icon.source: Look.icon("bluetooth-receiver")
+                IconButton {
+                    glyph: "bluetooth-receiver"
                     enabled: Bluetooth.ready
                     onClicked: page.openReceiver()
                 }
-                ToolButton {
-                    icon.source: Look.icon("music-settings")
+                IconButton {
+                    glyph: "music-settings"
                     onClicked: window.open("BtAudioPage.qml", {})
                 }
             }
-            Label {
+            Text {
                 Layout.fillWidth: true
                 Layout.leftMargin: Look.pad
                 Layout.rightMargin: Look.pad
@@ -254,29 +296,31 @@ Page {
         }
     }
 
-    Menu {
-        id: deviceMenu
-        MenuItem {
-            text: page.menuConnected ? Look.t("disconnect") : Look.t("connect")
-            onTriggered: {
-                if (page.menuConnected)
-                    Bluetooth.disconnectDevice(page.menuMac)
-                else
-                    Bluetooth.connectDevice(page.menuMac)
+    Component {
+        id: menuMaker
+        Menu {
+            MenuItem {
+                text: page.menuConnected ? Look.t("disconnect") : Look.t("connect")
+                onTriggered: {
+                    if (page.menuConnected)
+                        Bluetooth.disconnectDevice(page.menuMac)
+                    else
+                        Bluetooth.connectDevice(page.menuMac)
+                }
             }
-        }
-        MenuItem {
-            text: Look.t("rename")
-            onTriggered: {
-                // Emptied, the field gives the device back its own name.
-                var mac = page.menuMac
-                window.askText({ title: Look.t("rename"), text: page.menuName, placeholder: Look.t("name"), maxLength: 63 },
-                               function(name) { Bluetooth.rename(mac, name) })
+            MenuItem {
+                text: Look.t("rename")
+                onTriggered: {
+                    // Emptied, the field gives the device back its own name.
+                    var mac = page.menuMac
+                    window.askText({ title: Look.t("rename"), text: page.menuName, placeholder: Look.t("name"), maxLength: 63 },
+                                   function(name) { Bluetooth.rename(mac, name) })
+                }
             }
-        }
-        MenuItem {
-            text: Look.t("bt_forget")
-            onTriggered: Bluetooth.forget(page.menuMac)
+            MenuItem {
+                text: Look.t("bt_forget")
+                onTriggered: Bluetooth.forget(page.menuMac)
+            }
         }
     }
 }

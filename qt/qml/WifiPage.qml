@@ -28,9 +28,13 @@ Page {
                        function(psk) { Wifi.join(ssid, psk) })
     }
 
+    // Made the first time it is wanted: most visits never open it.
+    property Menu rowMenu: null
     function openMenu(item, ssid, current) {
         menuSsid = ssid
         menuCurrent = current
+        if (!rowMenu)
+            rowMenu = menuMaker.createObject(page)
         var p = item.mapToItem(page, item.width, item.height / 2)
         rowMenu.popup(page, Math.max(0, p.x - rowMenu.width), p.y)
     }
@@ -57,7 +61,7 @@ Page {
         }
     }
 
-    component Heading: Label {
+    component Heading: Text {
         Layout.fillWidth: true
         Layout.topMargin: 14
         Layout.leftMargin: Look.pad
@@ -66,65 +70,95 @@ Page {
         color: Appearance.accent
     }
 
-    component NetworkRow: ItemDelegate {
-        font.pixelSize: Look.menuFont
-        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
+    // A network: plain items, not an ItemDelegate (see SettingsLink.qml).
+    component NetworkRow: Item {
         id: row
         property var net: ({})
         property bool withMenu: false
         readonly property string stateText: net.current ? Look.t("wifi_network_connected")
                                       : net.saved ? (net.signal ? Look.t("wifi_saved") : Look.t("wifi_saved_out_of_range"))
                                       : net.secured ? Look.t("wifi_secured") : ""
+        implicitWidth: 200
+        implicitHeight: 72
         height: 72
-        leftPadding: Look.pad
-        rightPadding: withMenu ? 4 : Look.pad
 
-        contentItem: RowLayout {
-            spacing: 14
-            IconImage {
-                source: Look.icon(["wifi-zero", "wifi-low", "wifi-high", "wifi-max"][Math.max(0, Math.min(3, row.net.bars || 0))])
-                sourceSize: Qt.size(28, 28)
-                color: row.net.current ? Appearance.accent : Appearance.foreground
-                // Saved, but not on the air right now.
-                opacity: !row.net.current && !row.net.signal ? 0.4 : 1
+        Rectangle {
+            anchors.fill: parent
+            visible: tap.pressed
+            color: Appearance.surfacePressed
+        }
+        Rectangle {
+            x: Look.pad
+            width: parent.width - 2 * Look.pad
+            height: 1
+            anchors.bottom: parent.bottom
+            color: Qt.alpha(Appearance.foreground, 0.08)
+        }
+        MouseArea {
+            id: tap
+            anchors.fill: parent
+            // A tap does the obvious thing; on the network in use that is the menu.
+            onClicked: {
+                if (row.net.current)
+                    page.openMenu(row, row.net.ssid, true)
+                else
+                    Wifi.tap(row.net.ssid)
             }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-                Label {
-                    Layout.fillWidth: true
-                    text: row.net.ssid || ""
-                    font.pixelSize: 18
-                    elide: Text.ElideRight
-                }
-                Label {
-                    Layout.fillWidth: true
-                    visible: row.stateText !== ""
+            // The way to forget a saved network that is not the one in use.
+            onPressAndHold: {
+                if (row.net.current || row.net.saved)
+                    page.openMenu(row, row.net.ssid, row.net.current === true)
+            }
+        }
+
+        IconImage {
+            id: bars
+            x: Look.pad
+            anchors.verticalCenter: parent.verticalCenter
+            source: Look.icon(["wifi-zero", "wifi-low", "wifi-high", "wifi-max"][Math.max(0, Math.min(3, row.net.bars || 0))])
+            sourceSize: Qt.size(28, 28)
+            color: row.net.current ? Appearance.accent : Appearance.foreground
+            // Saved, but not on the air right now.
+            opacity: !row.net.current && !row.net.signal ? 0.4 : 1
+        }
+        Column {
+            anchors.left: bars.right
+            anchors.leftMargin: 14
+            anchors.right: dots.left
+            anchors.rightMargin: row.withMenu ? 0 : Look.pad
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            Text {
+                width: parent.width
+                text: row.net.ssid || ""
+                font.pixelSize: 18
+                color: Appearance.foreground
+                elide: Text.ElideRight
+            }
+            Loader {
+                active: row.stateText !== ""
+                visible: active
+                width: parent.width
+                sourceComponent: Text {
                     text: row.stateText
                     font.pixelSize: 14
                     color: row.net.current ? Appearance.accent : Look.dim
                     elide: Text.ElideRight
                 }
             }
-            ToolButton {
-                visible: row.withMenu
-                icon.source: Look.icon("ellipsis-vertical")
+        }
+        Loader {
+            id: dots
+            active: row.withMenu
+            width: active ? 48 : 0
+            anchors.right: parent.right
+            anchors.rightMargin: active ? 4 : 0
+            anchors.verticalCenter: parent.verticalCenter
+            sourceComponent: IconButton {
+                glyph: "ellipsis-vertical"
                 opacity: 0.7
                 onClicked: page.openMenu(row, row.net.ssid, row.net.current === true)
             }
-        }
-
-        // A tap does the obvious thing; on the network in use that is the menu.
-        onClicked: {
-            if (net.current)
-                page.openMenu(row, net.ssid, true)
-            else
-                Wifi.tap(net.ssid)
-        }
-        // The way to forget a saved network that is not the one in use.
-        onPressAndHold: {
-            if (net.current || net.saved)
-                page.openMenu(row, net.ssid, net.current === true)
         }
     }
 
@@ -145,11 +179,9 @@ Page {
                 Layout.fillWidth: true
                 Layout.rightMargin: 4
                 spacing: 0
-                SwitchDelegate {
-                    Layout.fillWidth: true
+                SettingsToggle {
                     text: Look.t("wi_fi")
-                    font.pixelSize: Look.menuFont
-                    implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
+                    hairline: false
                     checked: Wifi.enabled
                     onToggled: {
                         Wifi.enabled = checked
@@ -158,20 +190,18 @@ Page {
                 }
                 // Dead until the radio answers: a sweep started before that
                 // finds nothing and reads as a broken button.
-                ToolButton {
-                    icon.source: Look.icon("wifi-search")
+                IconButton {
+                    glyph: "wifi-search"
                     enabled: Wifi.ready
-                    opacity: Wifi.scanning ? 0.5 : 1
+                    opacity: !enabled ? 0.4 : Wifi.scanning ? 0.5 : 1
                     onClicked: Wifi.scan()
                 }
             }
             // Wi-Fi is otherwise switched off a minute after the screen goes
             // dark on battery, and the device goes into standby.
-            SwitchDelegate {
-                Layout.fillWidth: true
+            SettingsToggle {
                 text: Look.t("wifi_keep_on")
-                font.pixelSize: Look.menuFont
-                implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
+                hairline: false
                 enabled: Wifi.enabled
                 checked: Wifi.keepOn
                 onToggled: {
@@ -179,7 +209,7 @@ Page {
                     checked = Qt.binding(() => Wifi.keepOn)
                 }
             }
-            Label {
+            Text {
                 Layout.fillWidth: true
                 Layout.leftMargin: Look.pad
                 Layout.rightMargin: Look.pad
@@ -188,7 +218,7 @@ Page {
                 font.pixelSize: 14
                 color: Look.dim
             }
-            Label {
+            Text {
                 Layout.fillWidth: true
                 Layout.topMargin: 12
                 Layout.leftMargin: Look.pad
@@ -215,13 +245,21 @@ Page {
                 visible: page.radioOn
                 text: Look.t("wifi_available_networks")
             }
-            RowLayout {
-                visible: page.radioOn && Wifi.searching
+            Loader {
+                active: page.radioOn && Wifi.searching
+                visible: active
                 Layout.leftMargin: Look.pad
                 Layout.topMargin: 6
-                spacing: 10
-                BusyIndicator { running: parent.visible && App.rendering; implicitWidth: 32; implicitHeight: 32 }
-                Label { text: Look.t("wifi_searching_again"); color: Look.dim; font.pixelSize: 16 }
+                sourceComponent: Row {
+                    spacing: 10
+                    BusyIndicator { running: App.rendering; implicitWidth: 32; implicitHeight: 32 }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Look.t("wifi_searching_again")
+                        color: Look.dim
+                        font.pixelSize: 16
+                    }
+                }
             }
         }
 
@@ -231,7 +269,7 @@ Page {
             net: modelData
         }
 
-        footer: Label {
+        footer: Text {
             width: list.width
             leftPadding: Look.pad
             topPadding: 10
@@ -243,29 +281,31 @@ Page {
         }
     }
 
-    Menu {
-        id: rowMenu
-        MenuItem {
-            visible: page.menuCurrent
-            height: visible ? implicitHeight : 0
-            text: Look.t("details")
-            onTriggered: window.open("WifiDetailsPage.qml", { ssid: page.menuSsid })
-        }
-        MenuItem {
-            visible: page.menuCurrent
-            height: visible ? implicitHeight : 0
-            text: Look.t("disconnect")
-            onTriggered: Wifi.disconnectNetwork()
-        }
-        MenuItem {
-            visible: !page.menuCurrent
-            height: visible ? implicitHeight : 0
-            text: Look.t("connect")
-            onTriggered: Wifi.join(page.menuSsid, "")
-        }
-        MenuItem {
-            text: Look.t("wifi_forget_network")
-            onTriggered: Wifi.forget(page.menuSsid)
+    Component {
+        id: menuMaker
+        Menu {
+            MenuItem {
+                visible: page.menuCurrent
+                height: visible ? implicitHeight : 0
+                text: Look.t("details")
+                onTriggered: window.open("WifiDetailsPage.qml", { ssid: page.menuSsid })
+            }
+            MenuItem {
+                visible: page.menuCurrent
+                height: visible ? implicitHeight : 0
+                text: Look.t("disconnect")
+                onTriggered: Wifi.disconnectNetwork()
+            }
+            MenuItem {
+                visible: !page.menuCurrent
+                height: visible ? implicitHeight : 0
+                text: Look.t("connect")
+                onTriggered: Wifi.join(page.menuSsid, "")
+            }
+            MenuItem {
+                text: Look.t("wifi_forget_network")
+                onTriggered: Wifi.forget(page.menuSsid)
+            }
         }
     }
 }

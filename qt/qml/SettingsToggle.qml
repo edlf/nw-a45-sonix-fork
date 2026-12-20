@@ -11,6 +11,8 @@ Item {
     property string text: ""
     property string subtitle: ""
     property bool checked: false
+    // The line under it: off where it heads a page of other things.
+    property bool hairline: true
     readonly property bool down: tap.pressed
     signal toggled()
 
@@ -25,6 +27,7 @@ Item {
         color: Appearance.surfacePressed
     }
     Rectangle {
+        visible: row.hairline
         x: Look.pad
         width: parent.width - 2 * Look.pad
         height: 1
