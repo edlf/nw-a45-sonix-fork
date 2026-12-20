@@ -21,14 +21,15 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        Label {
+        Text {
             Layout.fillWidth: true
+            color: Appearance.foreground
             text: row.text
             font.pixelSize: 17
             wrapMode: Text.Wrap
             visible: text !== ""
         }
-        Label {
+        Text {
             Layout.fillWidth: row.text === ""
             text: row.labels.length > slider.value ? row.labels[slider.value] : ""
             color: Appearance.accent

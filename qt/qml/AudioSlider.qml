@@ -28,23 +28,31 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        Label { text: box.text; font.pixelSize: 17; Layout.fillWidth: true; elide: Text.ElideRight }
-        Label {
+        Text { text: box.text; color: Appearance.foreground; font.pixelSize: 17; Layout.fillWidth: true; elide: Text.ElideRight }
+        Text {
             text: box.valueText
             color: Appearance.accent
             font.pixelSize: 16
             visible: !box.valueTappable
         }
-        ItemDelegate {
-            visible: box.valueTappable
-            text: box.valueText
-            font.pixelSize: 16
-            palette.buttonText: Appearance.accent
-            topPadding: 4; bottomPadding: 4
-            leftPadding: 12; rightPadding: 12
-            implicitHeight: 36
-            background: Rectangle { color: parent.down ? "#34343e" : "#24242c"; radius: 8 }
-            onClicked: box.valueClicked()
+        // The value as a key, for a keypad (made only then).
+        Loader {
+            active: box.valueTappable
+            visible: active
+            sourceComponent: Rectangle {
+                implicitWidth: valueKey.implicitWidth + 24
+                implicitHeight: 36
+                radius: 8
+                color: valueTap.pressed ? "#34343e" : "#24242c"
+                Text {
+                    id: valueKey
+                    anchors.centerIn: parent
+                    text: box.valueText
+                    color: Appearance.accent
+                    font.pixelSize: 16
+                }
+                MouseArea { id: valueTap; anchors.fill: parent; onClicked: box.valueClicked() }
+            }
         }
     }
     Slider {
@@ -53,8 +61,7 @@ ColumnLayout {
         from: box.from
         to: box.to
         stepSize: box.stepSize
-        // Not SnapAlways: Material draws a dot for every step then. The value
-        // handed on is snapped all the same.
+        // Snapped on release; the value handed on is snapped all the same.
         snapMode: Slider.SnapOnRelease
         value: box.value
         onMoved: box.moved(box.from + Math.round((value - box.from) / box.stepSize) * box.stepSize)

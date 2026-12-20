@@ -1,10 +1,9 @@
 import QtQuick
 import Sonix.Backend
-import QtQuick.Controls
 import QtQuick.Layouts
 
 // A group's heading on a settings page.
-Label {
+Text {
     Layout.fillWidth: true
     Layout.topMargin: 18
     Layout.leftMargin: Look.pad
