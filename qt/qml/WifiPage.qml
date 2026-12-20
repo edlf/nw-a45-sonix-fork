@@ -111,13 +111,12 @@ Page {
             }
         }
 
-        IconImage {
+        Image {
             id: bars
             x: Look.pad
             anchors.verticalCenter: parent.verticalCenter
-            source: Look.icon(["wifi-zero", "wifi-low", "wifi-high", "wifi-max"][Math.max(0, Math.min(3, row.net.bars || 0))])
+            source: Look.tinted(["wifi-zero", "wifi-low", "wifi-high", "wifi-max"][Math.max(0, Math.min(3, row.net.bars || 0))], row.net.current ? Appearance.accent : Appearance.foreground)
             sourceSize: Qt.size(28, 28)
-            color: row.net.current ? Appearance.accent : Appearance.foreground
             // Saved, but not on the air right now.
             opacity: !row.net.current && !row.net.signal ? 0.4 : 1
         }

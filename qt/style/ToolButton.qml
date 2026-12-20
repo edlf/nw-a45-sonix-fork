@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Templates as T
 import QtQuick.Controls.impl
 
-// A glyph (or a word) on nothing; a round tint while pressed.
+// A glyph on nothing; a round tint while pressed. (No words: no page
+// gives one text.)
 T.ToolButton {
     id: control
 
@@ -18,15 +19,15 @@ T.ToolButton {
 
     readonly property color ink: control.checked ? palette.accent : palette.buttonText
 
-    contentItem: IconLabel {
-        spacing: control.spacing
-        mirrored: control.mirrored
-        display: control.display
-        icon: control.icon
-        text: control.text
-        font: control.font
-        color: control.ink
-        defaultIconColor: control.ink
+    // The icon alone, already in its colour (src/iconprovider.h): an
+    // IconLabel tints through an IconImage, some 1 ms more in every button.
+    contentItem: Image {
+        readonly property string name: String(control.icon.source).replace(/^qrc:\/icons\/(.+)\.svg$/, "$1")
+        readonly property color colour: control.icon.color.a > 0 ? control.icon.color : control.ink
+        source: name !== String(control.icon.source)
+                ? "image://icon/" + name + "/" + String(colour).substring(1) : control.icon.source
+        sourceSize: Qt.size(control.icon.width, control.icon.height)
+        fillMode: Image.Pad
         opacity: control.enabled ? 1 : 0.35
     }
 

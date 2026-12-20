@@ -452,10 +452,9 @@ Page {
                 Layout.preferredHeight: Layout.preferredWidth
                 color: Appearance.surface
                 radius: 6
-                IconImage {
-                    color: Appearance.foreground
+                Image {
                     anchors.centerIn: parent
-                    source: Look.icon("album")
+                    source: Look.tinted("album", Appearance.foreground)
                     sourceSize: Qt.size(64, 64)
                     opacity: 0.4
                 }
@@ -651,10 +650,9 @@ Page {
                     visible: !page.headLayout && page.kind !== 4 && page.kind !== 7
                     color: Appearance.surface
                     radius: 4
-                    IconImage {
-                        color: page.foreground
+                    Image {
                         anchors.centerIn: parent
-                        source: Look.icon(page.isTracks ? "music-note" : page.kind === 2 || page.kind === 3 ? "artist" : "album")
+                        source: Look.tinted(page.isTracks ? "music-note" : page.kind === 2 || page.kind === 3 ? "artist" : "album", page.foreground)
                         sourceSize: Qt.size(22, 22)
                         opacity: 0.5
                     }
@@ -732,9 +730,8 @@ Page {
                     active: page.selecting
                     visible: active
                     sourceComponent: Component {
-                        IconImage {
-                            color: page.foreground
-                            source: Look.icon("check")
+                        Image {
+                            source: Look.tinted("check", page.foreground)
                             sourceSize: Qt.size(22, 22)
                             opacity: row.chosen ? 1 : 0.15
                         }
@@ -745,9 +742,8 @@ Page {
                     active: !page.isTracks && !page.selecting
                     visible: active
                     sourceComponent: Component {
-                        IconImage {
-                            color: page.foreground
-                            source: Look.icon("chevron-right")
+                        Image {
+                            source: Look.tinted("chevron-right", page.foreground)
                             sourceSize: Qt.size(20, 20)
                             opacity: 0.5
                         }
@@ -768,10 +764,9 @@ Page {
                         color: page.rippleColour
                         visible: menuArea.pressed && !page.reordering
                     }
-                    IconImage {
+                    Image {
                         anchors.centerIn: parent
-                        color: page.foreground
-                        source: Look.icon(page.reordering ? "grip-horizontal" : "ellipsis-vertical")
+                        source: Look.tinted(page.reordering ? "grip-horizontal" : "ellipsis-vertical", page.foreground)
                         sourceSize: Qt.size(24, 24)
                     }
                     MouseArea {

@@ -23,11 +23,10 @@ Item {
         visible: tap.pressed
         color: Appearance.surfacePressed
     }
-    IconImage {
+    Image {
         anchors.centerIn: parent
-        source: Look.icon(button.glyph)
+        source: Look.tinted(button.glyph, button.color)
         sourceSize: Qt.size(24, 24)
-        color: button.color
     }
     MouseArea {
         id: tap

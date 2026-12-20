@@ -48,10 +48,9 @@ Item {
         visible: active
         x: Look.pad
         anchors.verticalCenter: parent.verticalCenter
-        sourceComponent: IconImage {
-            source: Look.icon(row.glyph)
+        sourceComponent: Image {
+            source: Look.tinted(row.glyph, Appearance.foreground)
             sourceSize: Qt.size(Look.menuGlyph, Look.menuGlyph)
-            color: Appearance.foreground
         }
     }
     Text {

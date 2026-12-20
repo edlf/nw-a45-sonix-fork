@@ -64,11 +64,10 @@ Popup {
                         font.pixelSize: Look.menuFont
                         elide: Text.ElideRight
                     }
-                    IconImage {
+                    Image {
                         visible: index === ClockSettings.zoneIndex
-                        source: Look.icon("check")
+                        source: Look.tinted("check", "#2ec27e")
                         sourceSize: Qt.size(22, 22)
-                        color: "#2ec27e"
                     }
                 }
                 onClicked: {

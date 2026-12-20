@@ -17,7 +17,7 @@ ItemDelegate {
 
     contentItem: RowLayout {
         spacing: 14
-        IconImage { source: Look.icon("equalizer"); sourceSize: Qt.size(22, 22); color: Appearance.foreground }
+        Image { source: Look.tinted("equalizer", Appearance.foreground); sourceSize: Qt.size(22, 22) }
         Label {
             Layout.fillWidth: true
             text: row.name

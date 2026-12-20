@@ -124,11 +124,10 @@ Flickable {
                     anchors.fill: parent
                     anchors.leftMargin: 16
                     spacing: 14
-                    IconImage {
+                    Image {
                         visible: !!row.item.icon
-                        source: row.item.icon ? Look.icon(row.item.icon) : ""
+                        source: row.item.icon ? Look.tinted(row.item.icon, Appearance.foreground) : ""
                         sourceSize: Qt.size(26, 26)
-                        color: Appearance.foreground
                     }
                     Label {
                         Layout.fillWidth: true
@@ -142,11 +141,10 @@ Flickable {
                     Item {
                         Layout.preferredWidth: 64
                         Layout.fillHeight: true
-                        IconImage {
+                        Image {
                             anchors.centerIn: parent
-                            source: Look.icon("grip-horizontal")
+                            source: Look.tinted("grip-horizontal", Look.dim)
                             sourceSize: Qt.size(24, 24)
-                            color: Look.dim
                         }
                         MouseArea {
                             id: grip

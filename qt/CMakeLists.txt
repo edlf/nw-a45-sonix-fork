@@ -74,7 +74,7 @@ foreach(f ${STYLE_FILES})
     set_source_files_properties(${f} PROPERTIES QT_RESOURCE_ALIAS ${name})
 endforeach()
 # The pieces the controls share, not controls of their own.
-set_source_files_properties(style/RowBackground.qml style/SwitchIndicator.qml style/CheckIndicator.qml
+set_source_files_properties(style/RowBackground.qml style/SwitchIndicator.qml style/CheckIndicator.qml style/IconText.qml
     PROPERTIES QT_QML_INTERNAL_TYPE TRUE)
 qt_add_library(sonixstyle STATIC)
 qt_add_qml_module(sonixstyle

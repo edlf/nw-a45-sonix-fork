@@ -92,9 +92,8 @@ Page {
                 anchors.leftMargin: 20
                 anchors.rightMargin: 4
                 spacing: 20
-                IconImage {
-                    color: Appearance.foreground
-                    source: row.modelData.tile ? Look.icon(page.tiles[row.modelData.tile].icon) : ""
+                Image {
+                    source: row.modelData.tile ? Look.tinted(page.tiles[row.modelData.tile].icon, Appearance.foreground) : ""
                     sourceSize: Qt.size(26, 26)
                     opacity: row.modelData.inUse ? 1 : 0.5
                 }
@@ -108,10 +107,9 @@ Page {
                 Item {
                     Layout.preferredWidth: 56
                     Layout.fillHeight: true
-                    IconImage {
-                        color: Appearance.foreground
+                    Image {
                         anchors.centerIn: parent
-                        source: Look.icon("grip-horizontal")
+                        source: Look.tinted("grip-horizontal", Appearance.foreground)
                         sourceSize: Qt.size(24, 24)
                         opacity: 0.7
                     }

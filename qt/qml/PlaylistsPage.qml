@@ -113,9 +113,8 @@ Page {
             onClicked: page.picking ? page.fileInto(modelData.name) : page.open(modelData.name, modelData.count)
             contentItem: RowLayout {
                 spacing: 12
-                IconImage {
-                    color: Appearance.foreground
-                    source: Look.icon("files-playlist")
+                Image {
+                    source: Look.tinted("files-playlist", Appearance.foreground)
                     sourceSize: Qt.size(26, 26)
                 }
                 ColumnLayout {

@@ -153,10 +153,9 @@ Page {
                     Layout.preferredHeight: Look.artSize
                     color: row.isDir ? "transparent" : Appearance.surface
                     radius: 4
-                    IconImage {
-                        color: Appearance.foreground
+                    Image {
                         anchors.centerIn: parent
-                        source: Look.icon(row.isDir ? "folder" : "music-note")
+                        source: Look.tinted(row.isDir ? "folder" : "music-note", Appearance.foreground)
                         sourceSize: row.isDir ? Qt.size(30, 30) : Qt.size(22, 22)
                         opacity: row.isDir ? 1 : 0.5
                     }
@@ -176,10 +175,9 @@ Page {
                     elide: Text.ElideRight
                     color: row.playing ? Appearance.accent : Appearance.foreground
                 }
-                IconImage {
-                    color: Appearance.foreground
+                Image {
                     visible: page.selecting
-                    source: Look.icon("check")
+                    source: Look.tinted("check", Appearance.foreground)
                     sourceSize: Qt.size(22, 22)
                     opacity: row.chosen ? 1 : 0.15
                 }

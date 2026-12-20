@@ -111,11 +111,10 @@ Page {
                 spacing: 14
                 // A folder in the accent: the one thing worth telling apart
                 // at a glance is what can be entered.
-                IconImage {
-                    color: Appearance.foreground
-                    source: Look.icon(({ folder: "folder", music: "files-music", audiobook: "files-audiobook",
+                Image {
+                    source: Look.tinted(({ folder: "folder", music: "files-music", audiobook: "files-audiobook",
                                          playlist: "files-playlist", image: "files-image", text: "files-text",
-                                         firmware: "files-update" })[row.kind] || "file")
+                                         firmware: "files-update" })[row.kind] || "file", Appearance.foreground)
                     sourceSize: Qt.size(28, 28)
                 }
                 ColumnLayout {

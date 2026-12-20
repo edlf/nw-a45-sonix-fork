@@ -17,16 +17,9 @@ T.ItemDelegate {
     icon.width: 24
     icon.height: 24
 
-    contentItem: IconLabel {
-        spacing: control.spacing
-        mirrored: control.mirrored
-        display: control.display
-        alignment: control.display === IconLabel.IconOnly || control.display === IconLabel.TextUnderIcon ? Qt.AlignCenter : Qt.AlignLeft
-        icon: control.icon
-        text: control.text
-        font: control.font
+    contentItem: IconText {
+        control: control
         color: control.palette.buttonText
-        defaultIconColor: control.palette.buttonText
         opacity: control.enabled ? 1 : 0.4
     }
 

@@ -112,10 +112,9 @@ Page {
                     Layout.preferredHeight: Look.artSize
                     color: Appearance.surface
                     radius: 4
-                    IconImage {
-                        color: Appearance.foreground
+                    Image {
                         anchors.centerIn: parent
-                        source: Look.icon(row.kind === 0 ? "music-2" : row.kind === 1 ? "album" : "artist")
+                        source: Look.tinted(row.kind === 0 ? "music-2" : row.kind === 1 ? "album" : "artist", Appearance.foreground)
                         sourceSize: Qt.size(22, 22)
                         opacity: 0.5
                     }
@@ -142,10 +141,9 @@ Page {
                         elide: Text.ElideRight
                     }
                 }
-                IconImage {
-                    color: Appearance.foreground
+                Image {
                     visible: row.kind !== 0
-                    source: Look.icon("chevron-right")
+                    source: Look.tinted("chevron-right", Appearance.foreground)
                     sourceSize: Qt.size(20, 20)
                     opacity: 0.5
                 }

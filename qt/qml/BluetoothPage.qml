@@ -186,13 +186,12 @@ Page {
                 onPressAndHold: if (row.isPaired) page.openMenu(row, row.d)
             }
 
-            IconImage {
+            Image {
                 id: glyph
                 x: Look.pad
                 anchors.verticalCenter: parent.verticalCenter
-                source: Look.icon("bluetooth-status")
+                source: Look.tinted("bluetooth-status", row.d.connected ? Appearance.accent : Appearance.foreground)
                 sourceSize: Qt.size(26, 26)
-                color: row.d.connected ? Appearance.accent : Appearance.foreground
                 opacity: row.isPaired ? 1 : 0.6
             }
             // The name, without the address: what matters is the name and

@@ -32,6 +32,8 @@ QtObject {
     // An icon already in its colour, for a plain Image (iconprovider.h): in
     // a list, where an IconImage is too dear.
     function tinted(name, colour) {
+        if (!name)
+            return ""
         return "image://icon/" + name + "/" + String(colour).substring(1)
     }
 
