@@ -43,7 +43,7 @@ Page {
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 6
                         text: row.heading ? Look.t(row.heading) : ""
-                        font.pixelSize: 14
+                        font.pixelSize: Look.headingFont
                         font.bold: true
                         color: Appearance.accent
                     }

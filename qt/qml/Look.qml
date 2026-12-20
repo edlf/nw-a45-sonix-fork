@@ -13,6 +13,8 @@ QtObject {
     readonly property int menuFont: 21
     readonly property int menuValue: 19
     readonly property int menuSub: 16
+    // The accent headings over groups of rows.
+    readonly property int headingFont: 17
     readonly property int menuGlyph: 30
     readonly property int artSize: 72
     readonly property int pad: 16

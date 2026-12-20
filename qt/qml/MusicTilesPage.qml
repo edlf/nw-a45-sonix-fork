@@ -84,7 +84,7 @@ Page {
                 text: row.modelData.heading || ""
                 color: Appearance.accent
                 font.bold: true
-                font.pixelSize: 14
+                font.pixelSize: Look.headingFont
             }
             RowLayout {
                 visible: row.modelData.tile !== undefined

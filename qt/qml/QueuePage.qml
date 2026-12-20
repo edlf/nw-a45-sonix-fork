@@ -223,7 +223,7 @@ Page {
             bottomPadding: 6
             text: section
             color: Appearance.accent
-            font.pixelSize: 15
+            font.pixelSize: Look.headingFont
             font.bold: true
         }
 

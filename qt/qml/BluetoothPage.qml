@@ -117,7 +117,7 @@ Page {
             bottomPadding: 4
             leftPadding: Look.pad
             text: Look.t(d.text || "")
-            font.pixelSize: 14
+            font.pixelSize: Look.headingFont
             font.bold: true
             color: Appearance.accent
         }

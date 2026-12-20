@@ -16,7 +16,7 @@ Page {
         Layout.fillWidth: true
         Layout.topMargin: 18
         Layout.leftMargin: Look.pad
-        font.pixelSize: 14
+        font.pixelSize: Look.headingFont
         font.bold: true
         color: Appearance.accent
     }
