@@ -27,6 +27,10 @@ Item {
         return out
     }
 
+    // Where the wheels are built. Given one from the start each makes its rows
+    // once; seed() alone would have them made at 0 first and then again.
+    readonly property var start: ClockSettings.now()
+
     // The wheels on what the clock says now: correcting the time by ten
     // minutes must not mean dialling in the date as well.
     function seed() {
@@ -133,6 +137,34 @@ Item {
         }
     }
 
+    // One of the two tabs, as the style draws them, without a TabBar.
+    component Tab: Item {
+        id: tab
+        property string text: ""
+        property bool current: false
+        signal clicked()
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        implicitHeight: 48
+        Rectangle {
+            anchors.fill: parent
+            visible: touch.pressed
+            color: Appearance.surfacePressed
+        }
+        Text {
+            anchors.centerIn: parent
+            text: tab.text
+            color: tab.current ? Appearance.accent : Appearance.foreground
+        }
+        Rectangle {
+            width: parent.width
+            height: tab.current ? 2 : 1
+            anchors.bottom: parent.bottom
+            color: tab.current ? Appearance.accent : Appearance.surface
+        }
+        MouseArea { id: touch; anchors.fill: parent; onClicked: tab.clicked() }
+    }
+
     component Card: Rectangle {
         Layout.fillWidth: true
         Layout.leftMargin: Look.pad
@@ -151,30 +183,33 @@ Item {
             width: parent.width
             spacing: 10
 
-            Label {
+            Text {
                 visible: root.setup
+                color: Appearance.foreground
                 Layout.alignment: Qt.AlignHCenter
                 Layout.topMargin: 24
                 text: Look.t("date_and_time")
                 font.pixelSize: 28
             }
 
-            TabBar {
+            RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: Look.pad
                 Layout.rightMargin: Look.pad
                 Layout.topMargin: 8
-                currentIndex: root.automatic ? 1 : 0
-                TabButton {
+                spacing: 0
+                Tab {
                     text: Look.t("timeset_manual")
+                    current: !root.automatic
                     onClicked: ClockSettings.automatic = false
                 }
-                TabButton {
+                Tab {
                     text: Look.t("timeset_automatic")
+                    current: root.automatic
                     onClicked: ClockSettings.automatic = true
                 }
             }
-            Label {
+            Text {
                 visible: root.automatic
                 Layout.fillWidth: true
                 Layout.leftMargin: Look.pad
@@ -195,9 +230,9 @@ Item {
                     id: dateRow
                     anchors.fill: parent
                     anchors.margins: 4
-                    Wheel { id: day; Layout.preferredWidth: 70; Layout.fillWidth: false; model: root.range(1, 31, false) }
-                    Wheel { id: month; model: root.months }
-                    Wheel { id: year; Layout.preferredWidth: 100; Layout.fillWidth: false; model: root.range(2025, 2044, false) }
+                    Wheel { id: day; Layout.preferredWidth: 70; Layout.fillWidth: false; model: root.range(1, 31, false); currentIndex: root.start.day - 1 }
+                    Wheel { id: month; model: root.months; currentIndex: root.start.month - 1 }
+                    Wheel { id: year; Layout.preferredWidth: 100; Layout.fillWidth: false; model: root.range(2025, 2044, false); currentIndex: root.start.year - 2025 }
                 }
             }
 
@@ -213,13 +248,14 @@ Item {
                     Wheel {
                         id: hour
                         model: ClockSettings.use24h ? root.range(0, 23, true) : ["12"].concat(root.range(1, 11, false))
+                        currentIndex: root.start.hour % (ClockSettings.use24h ? 24 : 12)
                     }
-                    Label { text: ":"; font.pixelSize: 24 }
-                    Wheel { id: minute; model: root.range(0, 59, true) }
+                    Text { text: ":"; font.pixelSize: 24; color: Appearance.foreground }
+                    Wheel { id: minute; model: root.range(0, 59, true); currentIndex: root.start.minute }
                     FlatWheel {
                         id: meridiem
                         visible: !ClockSettings.use24h
-                        model: root.ampm
+                        model: ClockSettings.use24h ? [] : root.ampm
                     }
                 }
             }
@@ -252,13 +288,13 @@ Item {
                 }
             }
 
-            SolidButton {
+            Pill {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: 228
                 Layout.topMargin: 8
                 highlighted: true
                 text: Look.t("confirm")
-                font.pixelSize: 18
+                fontSize: 18
                 onClicked: root.confirm()
             }
         }

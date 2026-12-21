@@ -89,9 +89,36 @@ AudioPage {
 
             Canvas {
                 id: plot
-                x: board.axis; y: board.topRow
-                width: board.plotW; height: board.plotH
+                anchors.fill: parent
                 renderStrategy: Canvas.Immediate
+
+                property color ink: page.ink
+                property int chosen: page.selected
+                onInkChanged: requestPaint()
+                onChosenChanged: requestPaint()
+
+                // The scale, right-aligned against the plot, and each band's
+                // value above it and frequency below. Drawn here: as 25 Texts
+                // they were a third of the time the page takes to open.
+                function drawLabels(ctx) {
+                    // The generic name: a canvas refuses a family that is not
+                    // installed, and the default one's name is not.
+                    ctx.font = "13px sans-serif"
+                    ctx.textBaseline = "middle"
+                    ctx.fillStyle = Look.dim
+                    ctx.textAlign = "right"
+                    for (var db = -12; db <= 12; db += 6)
+                        ctx.fillText((db > 0 ? "+" : "") + db, board.axis - 8, board.valueY(db * 10))
+                    ctx.textAlign = "center"
+                    var bands = Eq.bands, hz = Eq.freqs
+                    for (var b = 0; b < 10; b++) {
+                        ctx.fillStyle = Look.dim
+                        ctx.fillText(page.freqShort(hz[b]), board.columnX(b), board.height - board.bottomRow + 14)
+                        if (b === chosen && page.on)
+                            ctx.fillStyle = Appearance.accent
+                        ctx.fillText(page.shortDb(bands[b]), board.columnX(b), 10)
+                    }
+                }
 
                 // One band is one octave, so the frequency doubles every column.
                 // The lowest band's centre as the octave scale has it.
@@ -99,7 +126,7 @@ AudioPage {
                 function makeFreqs() {
                     var points = 160, col = board.colW, first = col / 2
                     var lo = Math.log2(31.25) - first / col
-                    var hi = Math.log2(31.25) + (width - first) / col
+                    var hi = Math.log2(31.25) + (board.plotW - first) / col
                     var f = []
                     for (var i = 0; i <= points; i++)
                         f.push(Math.round(Math.pow(2, lo + (hi - lo) * i / points)))
@@ -110,7 +137,9 @@ AudioPage {
                 onPaint: {
                     var ctx = getContext("2d")
                     ctx.reset()
-                    var w = width, h = height, mid = h / 2
+                    drawLabels(ctx)
+                    ctx.translate(board.axis, board.topRow)
+                    var w = board.plotW, h = board.plotH, mid = h / 2
                     var per = board.halfRange / (Eq.maxDb * 10)
                     // The scale every 6 dB, the 0 dB line stronger; a faint
                     // line down each band.
@@ -156,20 +185,6 @@ AudioPage {
                 }
             }
 
-            // The scale, right-aligned against the plot.
-            Repeater {
-                model: [12, 6, 0, -6, -12]
-                delegate: Text {
-                    required property int modelData
-                    width: board.axis - 8
-                    y: board.valueY(modelData * 10) - height / 2
-                    horizontalAlignment: Text.AlignRight
-                    text: (modelData > 0 ? "+" : "") + modelData
-                    font.pixelSize: 13
-                    color: Look.dim
-                }
-            }
-
             Repeater {
                 model: 10
                 delegate: Item {
@@ -179,24 +194,6 @@ AudioPage {
                     readonly property bool chosen: index === page.selected
                     anchors.fill: parent
 
-                    Text {
-                        width: board.colW + 6
-                        x: board.columnX(band.index) - width / 2
-                        y: 2
-                        horizontalAlignment: Text.AlignHCenter
-                        text: page.shortDb(band.tenths)
-                        font.pixelSize: 13
-                        color: band.chosen && page.on ? Appearance.accent : Look.dim
-                    }
-                    Text {
-                        width: board.colW + 6
-                        x: board.columnX(band.index) - width / 2
-                        y: board.height - board.bottomRow + 6
-                        horizontalAlignment: Text.AlignHCenter
-                        text: page.freqShort(Eq.freqs[band.index])
-                        font.pixelSize: 13
-                        color: Look.dim
-                    }
                     Rectangle {
                         readonly property int size: band.chosen ? 30 : 22
                         width: size; height: size; radius: size / 2

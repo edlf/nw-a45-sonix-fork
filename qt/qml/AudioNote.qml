@@ -1,9 +1,8 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 
 // A dim paragraph that explains the settings around it.
-Label {
+Text {
     Layout.fillWidth: true
     Layout.leftMargin: Look.pad
     Layout.rightMargin: Look.pad
