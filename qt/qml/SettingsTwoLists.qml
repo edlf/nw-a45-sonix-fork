@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
 import Sonix.Backend
-import QtQuick.Layouts
 
 // Two lists on one canvas, the ones in use on top and the rest under them, a
 // heading each: the control centre's buttons, the keyboard's alphabets. A row
@@ -80,14 +79,14 @@ Flickable {
         width: flick.width
         height: flick.contentHeight
 
-        Label {
+        Text {
             x: Look.pad
             y: 10
             text: flick.inUseTitle
             color: Look.dim
             font.pixelSize: 14
         }
-        Label {
+        Text {
             anchors.right: parent.right
             anchors.rightMargin: Look.pad
             y: 10
@@ -95,7 +94,7 @@ Flickable {
             color: Look.dim
             font.pixelSize: 14
         }
-        Label {
+        Text {
             x: Look.pad
             y: flick.othersHeadingY + 10
             text: flick.othersTitle
@@ -120,17 +119,23 @@ Flickable {
                 border.width: carried ? 2 : 0
                 border.color: Appearance.accent
 
-                RowLayout {
+                // Anchors, not a RowLayout: there is a row per button.
+                Item {
                     anchors.fill: parent
-                    anchors.leftMargin: 16
-                    spacing: 14
                     Image {
+                        id: glyph
+                        x: 16
+                        anchors.verticalCenter: parent.verticalCenter
                         visible: !!row.item.icon
                         source: row.item.icon ? Look.tinted(row.item.icon, Appearance.foreground) : ""
                         sourceSize: Qt.size(26, 26)
                     }
-                    Label {
-                        Layout.fillWidth: true
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: row.item.icon ? 16 + 26 + 14 : 16
+                        anchors.right: handle.left
+                        anchors.rightMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
                         text: row.item.label || ""
                         font.pixelSize: 17
                         color: flick.markFirst && row.index === 0 ? Appearance.accent : Appearance.foreground
@@ -139,8 +144,10 @@ Flickable {
                     // The handle, and the only part of the row that can be
                     // taken hold of. A tap on it does nothing.
                     Item {
-                        Layout.preferredWidth: 64
-                        Layout.fillHeight: true
+                        id: handle
+                        anchors.right: parent.right
+                        width: 64
+                        height: parent.height
                         Image {
                             anchors.centerIn: parent
                             source: Look.tinted("grip-horizontal", Look.dim)
