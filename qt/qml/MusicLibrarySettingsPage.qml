@@ -15,14 +15,11 @@ Page {
     component Toggle: SettingsToggle {
         hairline: false
     }
-    component Note: Text {
+    component Note: NoteText {
         Layout.fillWidth: true
         Layout.leftMargin: Look.pad
         Layout.rightMargin: Look.pad
         Layout.bottomMargin: 8
-        wrapMode: Text.Wrap
-        color: Look.dim
-        font.pixelSize: 14
     }
 
     // The lists "Show artist" can be on, each on or off; at least one stays.

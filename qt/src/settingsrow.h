@@ -14,6 +14,35 @@
 #include <QTextLayout>
 #include <QVariantAnimation>
 
+// A paragraph in the dim colour under the settings it explains, wrapped to its
+// width (`NoteText`: SettingsNote.qml, AudioNote.qml). A Text of two lines
+// takes some 4 ms to make on the device.
+class NoteText : public QQuickItem {
+	Q_OBJECT
+	Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged)
+
+public:
+	explicit NoteText(QQuickItem *parent = nullptr);
+	QString text() const { return m_text; }
+	void setText(const QString &text);
+
+signals:
+	void textChanged();
+
+protected:
+	void geometryChange(const QRectF &now, const QRectF &before) override;
+	QSGNode *updatePaintNode(QSGNode *old, UpdatePaintNodeData *) override;
+
+private:
+	// At once, not at the next polish: the column the note is in needs its
+	// height to place what is under it.
+	void relayout();
+
+	QString m_text;
+	QTextLayout m_layout;
+	bool m_dirty = true;
+};
+
 class SettingsRow : public QQuickItem {
 	Q_OBJECT
 	Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged)

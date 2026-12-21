@@ -16,14 +16,11 @@ Page {
     }
 
     // What a switch does, under it.
-    component Note: Text {
+    component Note: NoteText {
         Layout.fillWidth: true
         Layout.leftMargin: Look.pad
         Layout.rightMargin: Look.pad
         Layout.bottomMargin: 10
-        wrapMode: Text.Wrap
-        color: Look.dim
-        font.pixelSize: 14
     }
 
     Flickable {

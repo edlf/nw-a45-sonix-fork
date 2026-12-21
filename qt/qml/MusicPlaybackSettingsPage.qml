@@ -15,14 +15,11 @@ Page {
     component Toggle: SettingsToggle {
         hairline: false
     }
-    component Note: Text {
+    component Note: NoteText {
         Layout.fillWidth: true
         Layout.leftMargin: Look.pad
         Layout.rightMargin: Look.pad
         Layout.bottomMargin: 8
-        wrapMode: Text.Wrap
-        color: Look.dim
-        font.pixelSize: 14
     }
 
     // The control centre switches the same timer from outside this page.

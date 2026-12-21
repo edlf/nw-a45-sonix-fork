@@ -20,6 +20,7 @@
 
 SONIX_QML_REGISTER(settingsrow, [] {
 	qmlRegisterType<SettingsRow>("Sonix.Backend", 1, 0, "SettingsRow");
+	qmlRegisterType<NoteText>("Sonix.Backend", 1, 0, "NoteText");
 })
 
 namespace {
@@ -27,7 +28,7 @@ namespace {
 // Look.qml's.
 const int PAD = 16;
 const int ROW = 72;
-const int NAME_PX = 21, VALUE_PX = 19, UNDER_PX = 16;
+const int NAME_PX = 21, VALUE_PX = 19, UNDER_PX = 16, NOTE_PX = 14;
 const int CHEVRON = 24;
 const QSize TRACK(42, 24);
 const int KNOB = 16;
@@ -152,6 +153,56 @@ public:
 };
 
 } // namespace
+
+NoteText::NoteText(QQuickItem *parent) : QQuickItem(parent)
+{
+	setFlag(ItemHasContents);
+	setImplicitWidth(200);
+	connect(Appearance::instance(), &Appearance::changed, this, [this] {
+		m_dirty = true;
+		update();
+	});
+}
+
+void NoteText::setText(const QString &text)
+{
+	if (text == m_text)
+		return;
+	m_text = text;
+	relayout();
+	emit textChanged();
+}
+
+void NoteText::geometryChange(const QRectF &now, const QRectF &before)
+{
+	QQuickItem::geometryChange(now, before);
+	if (now.width() != before.width())
+		relayout();
+}
+
+void NoteText::relayout()
+{
+	m_dirty = true;
+	if (width() > 0)
+		setImplicitHeight(m_text.isEmpty() ? 0
+			: lay(m_layout, m_text, NOTE_PX, width(), QTextOption::WrapAtWordBoundaryOrAnywhere));
+	update();
+}
+
+QSGNode *NoteText::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
+{
+	if (old && !m_dirty)
+		return old;
+	m_dirty = false;
+	delete old;
+	if (m_text.isEmpty() || width() <= 0)
+		return nullptr;
+	QSGTextNode *n = window()->createTextNode();
+	n->setRenderType((QSGTextNode::RenderType)QQuickWindow::textRenderType());
+	n->setColor(Appearance::instance()->dim());
+	n->addTextLayout(QPointF(0, 0), &m_layout);
+	return n;
+}
 
 SettingsRow::SettingsRow(QQuickItem *parent) : QQuickItem(parent)
 {
