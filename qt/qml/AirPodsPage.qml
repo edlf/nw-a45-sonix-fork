@@ -96,7 +96,7 @@ Page {
                 ctx.reset()
                 var r = width / 2 - 2
                 ctx.lineWidth = 4
-                ctx.strokeStyle = "#34343e"
+                ctx.strokeStyle = Appearance.surfacePressed
                 ctx.beginPath()
                 ctx.arc(width / 2, height / 2, r, 0, 2 * Math.PI)
                 ctx.stroke()
@@ -141,7 +141,7 @@ Page {
                 Layout.bottomMargin: 0
                 implicitHeight: 200
                 radius: 12
-                color: "#24242c"
+                color: Appearance.surface
 
                 // Between the session opening and the first report there is
                 // a second with nothing to show.

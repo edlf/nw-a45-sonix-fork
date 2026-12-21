@@ -43,7 +43,7 @@ ColumnLayout {
                 implicitWidth: valueKey.implicitWidth + 24
                 implicitHeight: 36
                 radius: 8
-                color: valueTap.pressed ? "#34343e" : "#24242c"
+                color: valueTap.pressed ? Appearance.surfacePressed : Appearance.surface
                 Text {
                     id: valueKey
                     anchors.centerIn: parent

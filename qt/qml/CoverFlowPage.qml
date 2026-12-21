@@ -281,7 +281,7 @@ Page {
             height: Math.max(120, Math.min(page.height - 60, body.implicitHeight + 36))
             anchors.centerIn: parent
             radius: 16
-            color: "#24242c"
+            color: Appearance.surface
             transform: Scale { id: cardScale; origin.x: card.width / 2; xScale: 0 }
             MouseArea { anchors.fill: parent } // a press on the card is not a press on the veil
 

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Sonix.Backend
 
 // The keypad behind a tapped gain, Q or preamp: what is typed goes in as it
 // is, clamped to the limits (Peq.enter), where the sliders move in steps.
@@ -24,7 +25,7 @@ Dialog {
     height: parent.height
     modal: true
     padding: Look.pad
-    background: Rectangle { color: "#101014" }
+    background: Rectangle { color: Appearance.background }
 
     function flipSign() {
         text = text.charAt(0) === "-" ? text.substring(1) : "-" + text
@@ -74,7 +75,7 @@ Dialog {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 84
-            color: "#1c1c22"
+            color: Appearance.bar
             radius: 12
             Label {
                 anchors.right: parent.right
@@ -83,7 +84,7 @@ Dialog {
                 text: (pad.text === "" ? "0" : pad.text) + pad.unit
                 font.pixelSize: 36
                 font.bold: true
-                color: pad.fresh ? Look.dim : "white"
+                color: pad.fresh ? Look.dim : Appearance.foreground
             }
         }
         GridLayout {

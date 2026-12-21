@@ -49,9 +49,9 @@ AudioPage {
         font.pixelSize: Look.menuFont
         implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
         icon.source: Look.icon("search")
-        palette.buttonText: page.query !== "" ? "white" : Look.dim
+        palette.buttonText: page.query !== "" ? Appearance.foreground : Look.dim
         text: page.query !== "" ? page.query : Look.t("peq_autoeq_headphones")
-        background: Rectangle { color: parent.down ? "#34343e" : "#24242c"; radius: 12 }
+        background: Rectangle { color: parent.down ? Appearance.surfacePressed : Appearance.surface; radius: 12 }
         onClicked: page.ask()
     }
 

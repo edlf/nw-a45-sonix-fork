@@ -30,7 +30,7 @@ AudioPage {
         Layout.leftMargin: 8
         Layout.rightMargin: 8
         implicitHeight: dial.implicitHeight + 40
-        color: "#1a1a20"
+        color: Look.card
         radius: 12
 
         ColumnLayout {

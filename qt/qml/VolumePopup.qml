@@ -13,11 +13,11 @@ Popup {
     modal: false
     closePolicy: Popup.NoAutoClose
     padding: 16
-    background: Rectangle { color: "#2c2c34"; radius: 16 }
+    background: Rectangle { color: Look.raised; radius: 16 }
 
     contentItem: RowLayout {
         spacing: 12
-        Image { source: Look.icon("volume-2"); sourceSize: Qt.size(24, 24) }
+        Image { source: Look.tinted("volume-2", Appearance.foreground); sourceSize: Qt.size(24, 24) }
         ProgressBar {
             Layout.fillWidth: true
             from: 0; to: 100

@@ -91,7 +91,7 @@ Popup {
                 enabled: !Wifi.setupJoining
                 background: Rectangle {
                     radius: 12
-                    color: row.down ? "#34343e" : "#24242c"
+                    color: row.down ? Appearance.surfacePressed : Appearance.surface
                 }
                 contentItem: RowLayout {
                     spacing: 14

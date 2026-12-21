@@ -20,6 +20,11 @@ QtObject {
     readonly property int pad: 16
     readonly property int barHeight: 44
     readonly property color dim: Appearance.dim
+    // A panel that holds a page's main thing (a curve, the radio's dial), and
+    // a notice over the page. Text goes on them in the theme's colours, so
+    // neither can be one fixed colour.
+    readonly property color card: Appearance.dark ? "#1a1a20" : Appearance.surface
+    readonly property color raised: Appearance.dark ? "#2c2c34" : Appearance.surfacePressed
     readonly property color warn: "#e03c32"
     // Above this the volume reads red: the DAC is loud there.
     readonly property int volumeWarn: 55

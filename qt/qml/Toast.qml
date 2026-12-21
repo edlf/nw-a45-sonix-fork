@@ -12,7 +12,7 @@ Popup {
     modal: false
     closePolicy: Popup.NoAutoClose
     padding: 14
-    background: Rectangle { color: "#2c2c34"; radius: 20 }
+    background: Rectangle { color: Look.raised; radius: 20 }
     contentItem: Label {
         id: label
         wrapMode: Text.Wrap

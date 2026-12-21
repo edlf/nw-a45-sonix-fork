@@ -11,7 +11,7 @@ Rectangle {
     Layout.leftMargin: 8
     Layout.rightMargin: 8
     implicitHeight: 236
-    color: "#1a1a20"
+    color: Look.card
     radius: 12
 
     Canvas {
@@ -25,7 +25,7 @@ Rectangle {
             ctx.reset()
             ctx.translate(14, 14)
             var w = width - 28, h = 168
-            ctx.fillStyle = "#24242c"
+            ctx.fillStyle = Appearance.dark ? Appearance.surface : Appearance.background
             ctx.fillRect(0, 0, w, h)
             ctx.strokeStyle = Qt.rgba(0.6, 0.6, 0.64, 0.25)
             ctx.lineWidth = 1

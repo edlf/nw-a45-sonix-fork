@@ -10,7 +10,7 @@ Button {
         implicitHeight: 48
         radius: 0
         color: control.highlighted ? Appearance.accent
-             : control.down ? "#34343e" : "#24242c"
+             : control.down ? Appearance.surfacePressed : Appearance.surface
         opacity: control.enabled ? 1 : 0.5
     }
 }

@@ -20,7 +20,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: pill.highlighted ? (pill.down ? Qt.darker(Appearance.accent, 1.2) : Appearance.accent)
-             : pill.down ? "#34343e" : "#24242c"
+             : pill.down ? Appearance.surfacePressed : Appearance.surface
     }
     Text {
         id: label
