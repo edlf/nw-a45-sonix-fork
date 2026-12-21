@@ -80,22 +80,28 @@ Page {
                 checked: Library.splitArtists
                 onToggled: Library.splitArtists = checked
             }
-            MusicSettingsPills {
-                visible: Library.splitArtists
-                choices: page.artistPills.map(p => ({ label: p[0], on: (Library.artistSeparators & p[1]) !== 0 }))
-                onPicked: (i) => Library.artistSeparators = Library.artistSeparators ^ page.artistPills[i][1]
-            }
-            Toggle {
-                visible: Library.splitArtists
-                text: Look.t("musicsettings_split_album_artists")
-                checked: Library.splitAlbumArtists
-                onToggled: Library.splitAlbumArtists = checked
-            }
-            SettingsLink {
-                visible: Library.splitArtists
-                hairline: false
-                text: Look.t("musicsettings_unsplit_artists")
-                onClicked: window.open("MusicArtistExceptionsPage.qml", {})
+            // How the artists are split: made only while they are.
+            Loader {
+                active: Library.splitArtists
+                visible: active
+                Layout.fillWidth: true
+                sourceComponent: ColumnLayout {
+                    spacing: column.spacing
+                    MusicSettingsPills {
+                        choices: page.artistPills.map(p => ({ label: p[0], on: (Library.artistSeparators & p[1]) !== 0 }))
+                        onPicked: (i) => Library.artistSeparators = Library.artistSeparators ^ page.artistPills[i][1]
+                    }
+                    Toggle {
+                        text: Look.t("musicsettings_split_album_artists")
+                        checked: Library.splitAlbumArtists
+                        onToggled: Library.splitAlbumArtists = checked
+                    }
+                    SettingsLink {
+                        hairline: false
+                        text: Look.t("musicsettings_unsplit_artists")
+                        onClicked: window.open("MusicArtistExceptionsPage.qml", {})
+                    }
+                }
             }
 
             Toggle {

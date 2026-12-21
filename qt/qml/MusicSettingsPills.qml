@@ -17,7 +17,8 @@ Flow {
     spacing: 8
 
     Repeater {
-        model: flow.choices
+        // Made when shown: under a switch that is off they cost nothing.
+        model: flow.visible ? flow.choices : []
         // Plain items, not a Button: see Pill.qml.
         delegate: Item {
             id: pill
