@@ -12,12 +12,10 @@ Page {
     title: Look.t("musicsettings_library")
     background: null
 
-    component Toggle: SwitchDelegate {
-        Layout.fillWidth: true
-        font.pixelSize: Look.menuFont
-        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
+    component Toggle: SettingsToggle {
+        hairline: false
     }
-    component Note: Label {
+    component Note: Text {
         Layout.fillWidth: true
         Layout.leftMargin: Look.pad
         Layout.rightMargin: Look.pad
@@ -41,10 +39,8 @@ Page {
             width: parent.width
             spacing: 2
 
-            ItemDelegate {
-                Layout.fillWidth: true
-                font.pixelSize: Look.menuFont
-                implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
+            SettingsLink {
+                hairline: false
                 text: Look.t("musicsettings_rearrange_main_page")
                 onClicked: window.open("MusicTilesPage.qml", {})
             }

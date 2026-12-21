@@ -17,12 +17,10 @@ Page {
 
     StackView.onRemoved: Library.reorganizeIfChanged()
 
-    component Toggle: SwitchDelegate {
-        Layout.fillWidth: true
-        font.pixelSize: Look.menuFont
-        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
+    component Toggle: SettingsToggle {
+        hairline: false
     }
-    component Note: Label {
+    component Note: Text {
         Layout.fillWidth: true
         Layout.leftMargin: Look.pad
         Layout.rightMargin: Look.pad
@@ -31,10 +29,9 @@ Page {
         color: Look.dim
         font.pixelSize: 14
     }
-    component Action: ItemDelegate {
-        Layout.fillWidth: true
-        font.pixelSize: Look.menuFont
-        implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
+    component Action: SettingsLink {
+        hairline: false
+        info: true
     }
 
     // The separators, as pills: any number at once.
@@ -94,11 +91,9 @@ Page {
                 checked: Library.splitAlbumArtists
                 onToggled: Library.splitAlbumArtists = checked
             }
-            ItemDelegate {
+            SettingsLink {
                 visible: Library.splitArtists
-                Layout.fillWidth: true
-                font.pixelSize: Look.menuFont
-                implicitHeight: Math.max(Look.menuRow, implicitContentHeight + topPadding + bottomPadding)
+                hairline: false
                 text: Look.t("musicsettings_unsplit_artists")
                 onClicked: window.open("MusicArtistExceptionsPage.qml", {})
             }

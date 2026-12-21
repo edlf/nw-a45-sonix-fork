@@ -15,6 +15,7 @@ Item {
     property string value: ""
     property string glyph: ""
     property bool info: false
+    property bool hairline: true
     property color chevronColor: Look.dim
     readonly property bool down: tap.pressed
     signal clicked()
@@ -33,6 +34,7 @@ Item {
         x: Look.pad
         width: parent.width - 2 * Look.pad
         height: 1
+        visible: row.hairline
         anchors.bottom: parent.bottom
         color: Qt.alpha(Appearance.foreground, 0.08)
     }

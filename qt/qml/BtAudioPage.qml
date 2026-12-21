@@ -75,10 +75,7 @@ Page {
         }
     }
 
-    component Toggle: SwitchDelegate {
-        Layout.fillWidth: true
-        font.pixelSize: Look.menuFont
-    }
+    component Toggle: SettingsToggle {}
 
     Flickable {
         anchors.fill: parent

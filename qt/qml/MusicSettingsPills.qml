@@ -18,22 +18,30 @@ Flow {
 
     Repeater {
         model: flow.choices
-        delegate: Button {
+        // Plain items, not a Button: see Pill.qml.
+        delegate: Item {
             id: pill
             required property var modelData
             required property int index
-            flat: true
-            text: modelData.label
-            font.pixelSize: 15
-            topInset: 0
-            bottomInset: 0
+            implicitWidth: label.implicitWidth + 32
             implicitHeight: 40
-            palette.accent: modelData.on ? "white" : Appearance.foreground
-            background: Rectangle {
+            Rectangle {
+                anchors.fill: parent
                 radius: 20
-                color: pill.modelData.on ? Appearance.accent : pill.down ? Appearance.surfacePressed : Appearance.surface
+                color: pill.modelData.on ? Appearance.accent : tap.pressed ? Appearance.surfacePressed : Appearance.surface
             }
-            onClicked: flow.picked(index)
+            Text {
+                id: label
+                anchors.centerIn: parent
+                text: pill.modelData.label
+                font.pixelSize: 15
+                color: pill.modelData.on ? "white" : Appearance.foreground
+            }
+            MouseArea {
+                id: tap
+                anchors.fill: parent
+                onClicked: flow.picked(pill.index)
+            }
         }
     }
 }
